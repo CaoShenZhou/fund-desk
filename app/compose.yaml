@@ -1,0 +1,26 @@
+name: fund-desk
+
+services:
+  fund-desk:
+    build: .
+    user: "${FUND_UID:-1000}:${FUND_GID:-1000}"
+    environment:
+      FUND_INSTANCE: "${FUND_INSTANCE:-}"
+    ports:
+      - "127.0.0.1:${FUND_DESK_PORT:-8765}:8080"
+    volumes:
+      - type: bind
+        source: "${FUND_DESK_DATA_DIR:-../data}"
+        target: /data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/fund-desk", "healthcheck"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

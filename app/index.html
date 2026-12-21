@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>基金持仓台</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f5;--panel:#fff;--ink:#172b25;--muted:#576d63;--line:#e3eae6;--forest:#14382d;--accent:#27664f;--soft:#e6f3eb;--up:#ab312b;--down:#19694b;--amber:#815315}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.55}
+a{color:var(--accent);text-underline-offset:3px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #47a083;outline-offset:3px}
+.app{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
+.sidebar{padding:36px 22px 25px;background:#102c24;color:#d1e5db;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:11px;align-items:center;color:#fff;font-size:17px;font-weight:700;white-space:nowrap}
+.logo{width:37px;height:37px;border-radius:11px;background:#c0efd6;display:flex;gap:3px;align-items:flex-end;justify-content:center;padding-bottom:9px;flex:none}
+.logo i{display:block;width:4px;background:#1f664a;border-radius:2px}
+.logo i:nth-child(1){height:8px}.logo i:nth-child(2){height:13px}.logo i:nth-child(3){height:18px}
+.sidebar nav{display:grid;gap:5px}
+.sidebar nav a,.side-btn{border:0;background:transparent;color:inherit;text-decoration:none;border-radius:8px;padding:10px 12px;text-align:left;display:flex;align-items:center;gap:11px}
+.sidebar nav a:hover,.side-btn:hover{background:#24463a;color:white}
+.sidebar nav a.active{background:#274c3e;color:#f1fff6;font-weight:650}
+.nav-icon{width:15px;text-align:center;color:#9edab8}
+.side-bottom{margin-top:auto;display:grid;gap:4px}
+.side-bottom small{margin:9px 12px 0;color:#b5cfc3}
+main{min-width:0;width:100%;max-width:1600px;margin:auto;padding:31px clamp(22px,3.2vw,52px) 32px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:26px}
+.kicker{font-size:12px;color:var(--accent);font-weight:650;letter-spacing:.07em;display:flex;align-items:center;gap:8px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6ab993;flex:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3vw,39px);line-height:1.25;letter-spacing:-.035em;margin:6px 0 7px}h2{font-size:18px}h3{font-size:15px}
+.muted,.sub{color:var(--muted)}.sub{font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:8px 13px;min-height:38px;border-radius:8px;border:1px solid #d7e2dc;background:#fff;color:var(--ink);font-weight:560}
+.btn:hover:not(:disabled){background:#edf5ef}.btn.primary{background:#236048;color:white;border-color:#236048}.btn.primary:hover:not(:disabled){background:#174834}.btn.light{background:#f4fbf6;color:#23513c;border-color:#f4fbf6}.btn.light:hover:not(:disabled){background:#d4eddf}.btn.danger{color:#a72f2a}
+.notice{padding:10px 13px;border-radius:8px;background:#edf6ef;color:#315845;margin:-9px 0 15px;font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.notice.warn{background:#fff3df;color:var(--amber)}
+.notice[hidden]{display:none}
+.stats{display:grid;grid-template-columns:1.24fr 1fr 1fr 1fr 1.09fr;gap:12px}
+.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.stat{min-width:0;padding:17px 16px;min-height:120px}
+.stat.primary{background:var(--forest);color:#fff;border-color:var(--forest)}
+.stat.primary .hint,.stat.primary .stat-label{color:#d1e7dc}
+.stat.today{background:#edf7f0;border-color:#d7ecdf}
+.stat-label{color:var(--muted);font-size:13px;white-space:nowrap}
+.stat-value{font-size:clamp(19px,2.1vw,31px);font-weight:690;line-height:1.22;letter-spacing:-.045em;margin:9px 0 6px;overflow-wrap:anywhere}
+.stat-value,.num,.code{font-variant-numeric:tabular-nums}.hint{font-size:12px;color:var(--muted)}
+.up{color:var(--up)}.down{color:var(--down)}
+.mid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.panel{min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px}
+.panel-head h2{margin-bottom:2px}
+.allocated{min-height:145px;padding:1px 18px 17px;display:flex;gap:19px;align-items:center}
+.ring{--chart:#eaf0ed;width:112px;height:112px;flex:none;background:var(--chart);border-radius:50%;display:grid;place-items:center}
+.ring:before{content:"";width:79px;height:79px;border-radius:50%;background:white;grid-area:1/1}
+.ring div{grid-area:1/1;text-align:center;line-height:1.25;max-width:72px;overflow:hidden}
+.ring strong{display:block;font-size:18px}
+.legend{display:grid;gap:7px;width:100%;min-width:0}
+.legend-line,.daily-line{display:flex;gap:9px;align-items:center;min-width:0}
+.legend-line .name,.daily-line .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.legend-line .swatch{width:8px;height:8px;border-radius:3px;flex:none}
+.daily-list{margin:0 18px 16px;display:grid;align-content:start;max-height:168px;overflow:auto}
+.daily-line{min-height:32px;border-bottom:1px solid #eef2f0;padding-block:4px}
+.daily-line .sub{flex:0 0 79px;text-align:right}.daily-line .delta{font-variant-numeric:tabular-nums;text-align:right;min-width:62px}
+.daily-empty{min-height:112px;display:grid;align-content:center;gap:4px;color:var(--muted)}
+.holdings .panel-head{border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{padding:7px 10px;border:1px solid #d7e2dc;background:#f7f9f8;border-radius:8px;color:var(--ink);width:min(200px,100%);min-height:36px}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:850px;text-align:right}
+th,td{border-bottom:1px solid #edf1ef;padding:11px 10px;vertical-align:middle;white-space:nowrap}
+th{background:#f8faf9;color:#50665c;font-size:12px;font-weight:600}
+td:first-child,th:first-child{text-align:left;padding-left:18px}td:last-child,th:last-child{padding-right:18px}
+tr:last-child td{border-bottom:0}
+.plans{margin-bottom:16px}
+.plan-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 18px 15px}
+.plan-tile{padding:11px 13px;background:#f2f7f4;border:1px solid #e8efea;border-radius:9px;min-width:0}
+.plan-tile strong{display:block;font-size:clamp(16px,1.7vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.plan-empty{padding:0 18px 15px}
+.plan-list{width:100%;min-width:530px}
+.plan-list .muted{text-align:left}
+td .fund-name{max-width:225px;overflow:hidden;text-overflow:ellipsis;display:block;font-weight:650}
+td .sub a{color:inherit}
+.inline{border:0;background:none;color:var(--accent);padding:3px 4px;border-radius:4px;white-space:nowrap}
+.inline:hover{background:#e8f3ec}.inline.red{color:#a7322c}
+.row-empty{text-align:center;padding:28px 15px 30px;display:grid;justify-items:center;gap:6px}.row-empty p{color:var(--muted);margin:0 0 6px}
+.empty-icon{width:42px;height:42px;border-radius:13px;background:#e9f4ed;color:var(--accent);display:grid;place-items:center;font-size:23px;margin-bottom:3px}
+footer{margin-top:14px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
+dialog{border:1px solid var(--line);box-shadow:0 20px 55px #081a1540;border-radius:15px;color:var(--ink);width:min(475px,calc(100% - 28px));max-height:92vh;padding:22px}
+dialog::backdrop{background:#0d271f85}
+.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.dialog-head button{border:0;background:transparent;color:var(--muted);font-size:23px;line-height:1;padding:3px 5px;border-radius:4px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0 7px}
+.field{display:grid;gap:5px;align-content:start;min-width:0}
+.field span{font-weight:600;font-size:13px}
+.field.full{grid-column:1/-1}
+.field input,.field select{padding:8px 9px;border:1px solid #cfdcd5;border-radius:7px;min-height:37px;width:100%;color:var(--ink);background:white}
+.form-foot{margin-top:16px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.error{color:#a72f2a;font-size:13px;margin-top:7px}
+.toast{position:fixed;right:22px;bottom:20px;max-width:min(420px,calc(100% - 44px));background:#17392e;color:white;padding:11px 15px;border-radius:9px;box-shadow:0 6px 26px #09221833;z-index:2}.toast:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:1140px){.app{grid-template-columns:186px minmax(0,1fr)}.sidebar{padding-inline:16px}.stats{gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding-inline:12px}}
+@media(max-width:930px){.app{display:block}.sidebar{position:static;height:auto;padding:11px 19px;flex-direction:row;gap:15px;align-items:center;flex-wrap:wrap}.sidebar nav,.side-bottom{display:flex;margin:0;gap:3px;flex-wrap:wrap}.side-bottom{margin-left:auto}.side-bottom small{display:none}.side-btn,.sidebar nav a{padding:6px 8px;font-size:13px}main{padding-top:22px}}
+@media(max-width:660px){main{padding:19px 13px}.sidebar{padding-inline:13px;gap:6px 13px}.logo{width:31px;height:31px;padding-bottom:6px}.brand{font-size:15px}.sidebar nav{display:none}.top{align-items:flex-start;flex-direction:column;margin-bottom:18px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:104px;padding-block:13px}.stat:last-child{grid-column:1/-1}.mid{grid-template-columns:1fr;gap:10px;margin:11px 0}.panel-head{padding:12px 13px}.allocated{padding-inline:13px}.daily-list{margin-inline:13px}}
+@media(max-width:660px){.plan-summary{gap:5px;padding:0 12px 12px}.plan-tile{padding:8px 6px}.plan-tile .sub{font-size:11px}.plan-empty{padding-inline:13px}}
+@media(prefers-reduced-motion:no-preference){button,a{transition:background-color .12s,color .12s}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>基金持仓台</div>
+    <nav aria-label="页面导航">
+      <a class="active" href="#overview"><span class="nav-icon" aria-hidden="true">▦</span>持仓概况</a>
+      <a href="#plans"><span class="nav-icon" aria-hidden="true">▥</span>每日定投</a>
+      <a href="#positions"><span class="nav-icon" aria-hidden="true">▤</span>基金明细</a>
+    </nav>
+    <div class="side-bottom">
+      <button class="side-btn" id="demoToggle"><span class="nav-icon" aria-hidden="true">◈</span><span id="demoText">查看示例</span></button>
+      <button class="side-btn" id="export"><span class="nav-icon" aria-hidden="true">↓</span>导出备份</button>
+      <button class="side-btn" id="import"><span class="nav-icon" aria-hidden="true">↑</span>导入备份</button>
+      <small>持仓资料保存在服务端 JSON</small>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </aside>
+  <main id="overview">
+    <header class="top">
+      <div>
+        <p class="kicker"><span class="dot"></span><span id="today"></span> · 人民币</p>
+        <h1>持仓概况</h1>
+        <p class="muted">按最新披露净值汇总你持有的基金。</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="refresh"><span aria-hidden="true">↻</span><span id="refreshText">刷新净值</span></button>
+        <button class="btn primary" id="add"><span aria-hidden="true">＋</span>添加基金</button>
+      </div>
+    </header>
+    <div class="notice" id="migrateNotice" hidden><span>检测到这个浏览器中有旧版持仓。可以复制到服务端 JSON 文件。</span><button class="btn" id="migrate">迁移旧版持仓</button></div>
+    <div class="notice" id="demoNotice" hidden><span>示例数据 · 这里的持仓和净值仅用于演示。</span><button class="btn" id="exitDemo">返回我的持仓</button></div>
+    <div class="notice warn" id="syncNotice" hidden role="status"></div>
+    <section class="stats" aria-label="账户汇总">
+      <article class="stat primary"><p class="stat-label" id="valueLabel">持仓总市值</p><p class="stat-value num" id="value">—</p><p class="hint" id="valueNote">等待录入基金</p></article>
+      <article class="stat today"><p class="stat-label">今日盈亏<span class="sub">（估算）</span></p><p class="stat-value num" id="todayProfit">—</p><p class="hint" id="todayProfitNote">等待今日净值</p></article>
+      <article class="stat"><p class="stat-label">持仓总成本</p><p class="stat-value num" id="cost">—</p><p class="hint" id="costNote">人民币 · 元</p></article>
+      <article class="stat"><p class="stat-label" id="profitLabel">持有盈亏</p><p class="stat-value num" id="profit">—</p><p class="hint" id="profitNote">等待净值</p></article>
+      <article class="stat"><p class="stat-label">最新披露日市值变化</p><p class="stat-value num" id="change">—</p><p class="hint" id="changeNote">按当前份额估算</p></article>
+    </section>
+    <div class="mid">
+      <section class="panel">
+        <div class="panel-head"><div><h2>资产分布</h2><p class="sub">按已知市值计算</p></div></div>
+        <div class="allocated">
+          <div class="ring" id="ring" aria-hidden="true"><div><strong id="ringCount">0</strong><span class="sub">已有净值</span></div></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2>每日净值概况</h2><p class="sub">每只基金分别显示最新披露日期</p></div></div>
+        <div class="daily-list" id="daily"></div>
+      </section>
+    </div>
+    <section class="panel plans" id="plans" aria-labelledby="plansTitle">
+      <div class="panel-head">
+        <div><h2 id="plansTitle">每日定投</h2><p class="sub" id="planSchedule">按周一至周五计算，未扣除节假日。</p></div>
+        <button class="btn" type="button" id="setPlan">设置定投</button>
+      </div>
+      <div class="plan-summary">
+        <div class="plan-tile"><p class="sub">每工作日合计</p><strong id="planPerDay">¥0.00</strong></div>
+        <div class="plan-tile"><p class="sub" id="planTodayLabel">今日计划</p><strong id="planToday">¥0.00</strong></div>
+        <div class="plan-tile"><p class="sub" id="planMonthLabel">本月计划估算</p><strong id="planMonth">¥0.00</strong></div>
+      </div>
+      <p class="sub plan-empty" id="planEmpty">选择一只已添加的基金，设置每个工作日的计划金额。</p>
+      <div class="table-wrap" id="planTable" hidden>
+        <table class="plan-list">
+          <thead><tr><th scope="col">基金</th><th scope="col">每工作日</th><th scope="col">本月估算</th><th scope="col">操作</th></tr></thead>
+          <tbody id="planRows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel holdings" id="positions">
+      <div class="panel-head">
+        <div><h2>基金明细</h2><p class="sub" id="positionCount">0 只基金</p></div>
+        <input class="search" type="search" id="search" aria-label="搜索持仓" placeholder="搜索代码或基金名称">
+      </div>
+      <div class="table-wrap" id="tableWrap" hidden>
+        <table>
+          <thead><tr><th scope="col">基金</th><th scope="col">持有份额</th><th scope="col">总成本</th><th scope="col">单位净值</th><th scope="col">持仓市值</th><th scope="col">持有盈亏</th><th scope="col">工作日定投</th><th scope="col">操作</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="row-empty" id="empty">
+        <span class="empty-icon" aria-hidden="true">▤</span><h3 id="emptyTitle">还没有持仓</h3>
+        <p id="emptyText">填写基金代码、持有份额与成本，开始汇总。</p>
+        <button class="btn primary" id="emptyAdd">添加第一只基金</button>
+      </div>
+    </section>
+    <footer>
+      <span>今日盈亏按北京时间筛选净值日期，再用当前份额乘以两期净值差。未计买卖、现金分红和赎回费。场内 ETF 采用基金净值。</span>
+      <a href="https://fund.eastmoney.com/data/" target="_blank" rel="noopener noreferrer">净值来源 · 天天基金网 ↗</a>
+    </footer>
+  </main>
+</div>
+<dialog id="positionDialog" aria-labelledby="positionTitle">
+  <form id="positionForm">
+    <div class="dialog-head"><h2 id="positionTitle">添加基金</h2><button type="button" aria-label="关闭" data-close="positionDialog">×</button></div>
+    <p class="sub">支持境内人民币公募基金的 6 位代码。</p>
+    <div class="form-grid">
+      <label class="field"><span>基金代码</span><input id="code" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="例如 000051"></label>
+      <label class="field"><span>基金名称（选填）</span><input id="name" maxlength="100" placeholder="联网后可自动获取"></label>
+      <label class="field"><span>持有份额</span><input id="shares" required type="number" step="any" min=".000001" max="1000000000000" inputmode="decimal" placeholder="例如 1200.50"></label>
+      <label class="field"><span>成本类型</span><select id="costMode"><option value="total">总成本（元）</option><option value="unit">每份成本（元）</option></select></label>
+      <label class="field full"><span id="costTitle">总成本（元）</span><input id="costInput" required type="number" step="any" min="0" max="1000000000000" inputmode="decimal" placeholder="填你目前剩余份额的总成本"></label>
+    </div>
+    <p class="sub" id="formCostPreview"></p>
+    <p class="error" id="positionError" role="alert"></p>
+    <div class="form-foot"><button type="button" class="btn danger" id="delete" hidden>删除持仓</button><button class="btn" type="button" data-close="positionDialog">取消</button><button class="btn primary" type="submit">保存持仓</button></div>
+  </form>
+</dialog>
+<dialog id="navDialog" aria-labelledby="navTitle">
+  <form id="navForm">
+    <div class="dialog-head"><h2 id="navTitle">手动录入净值</h2><button type="button" aria-label="关闭" data-close="navDialog">×</button></div>
+    <p class="sub" id="navFor"></p>
+    <div class="form-grid">
+      <label class="field"><span>单位净值（元）</span><input id="navInput" required type="number" min=".000001" max="1000000" step="any" inputmode="decimal"></label>
+      <label class="field"><span>净值披露所对应的日期</span><input id="navDate" type="date" required></label>
+      <label class="field full"><span>上一披露日单位净值（选填）</span><input id="prevInput" type="number" min=".000001" max="1000000" step="any" inputmode="decimal"></label>
+    </div>
+    <p class="sub">填上一期净值后，可估算市值变化。遇分红或份额折算时可留空。</p>
+    <p class="error" id="navError" role="alert"></p>
+    <div class="form-foot"><button class="btn danger" type="button" id="clearNav" hidden>清除净值</button><button class="btn" type="button" data-close="navDialog">取消</button><button class="btn primary" type="submit">保存净值</button></div>
+  </form>
+</dialog>
+<dialog id="planDialog" aria-labelledby="planTitle">
+  <form id="planForm">
+    <div class="dialog-head"><h2 id="planTitle">设置每日定投</h2><button type="button" aria-label="关闭" data-close="planDialog">×</button></div>
+    <p class="sub">填写计划投入的金额。保存后可在这里查看和调整。</p>
+    <div class="form-grid">
+      <label class="field full"><span>基金</span><select id="planCode" required></select></label>
+      <label class="field full"><span>每个工作日定投金额（元）</span><input id="planAmount" required type="number" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="例如 50.00"></label>
+    </div>
+    <p class="sub">按周一至周五估算。填 0 可关闭这只基金的计划。</p>
+    <p class="error" id="planError" role="alert"></p>
+    <div class="form-foot"><button class="btn" type="button" data-close="planDialog">取消</button><button class="btn primary" type="submit">保存计划</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const online = location.protocol === "http:" || location.protocol === "https:";
+const storeKey = "fund-desk-v1";
+const maxDailyFen = 1e9;
+const format = (value, min = 2, max = min) => new Intl.NumberFormat("zh-CN", {
+  minimumFractionDigits: min, maximumFractionDigits: max
+}).format(value);
+const money = value => "¥" + format(value);
+const signed = (value, digits = 2) => Math.abs(value) < 0.5 * 10 ** -digits
+  ? format(0, digits) : (value > 0 ? "+" : "−") + format(Math.abs(value), digits);
+const direction = value => Math.abs(value) < 0.005 ? "" : value > 0 ? "up" : "down";
+const localDay = () => new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"
+}).format(new Date());
+const palette = ["#27664f","#68a887","#b8d8ab","#d2a95d","#577b96","#aa7792","#8d918a"];
+const blank = () => ({version: 1, positions: []});
+const node = (tag, content = "", className = "") => {
+  const result = document.createElement(tag);
+  result.textContent = content;
+  if (className) result.className = className;
+  return result;
+};
+const action = (label, listener, className = "inline") => {
+  const button = node("button", label, className);
+  button.type = "button";
+  button.onclick = listener;
+  return button;
+};
+const validNumber = (x, min, max) => typeof x === "number" && Number.isFinite(x) && x >= min && x <= max;
+const validDate = x => {
+  if (typeof x !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+  const date = new Date(x + "T00:00:00Z");
+  return Number.isFinite(+date) && date.toISOString().slice(0,10) === x && x <= localDay();
+};
+function cleanQuote(q) {
+  if (!q || !validNumber(q.nav, 0.000001, 1e6) || !validDate(q.date)) throw Error("净值或日期无效。");
+  if (q.previous != null && !validNumber(q.previous, 0.000001, 1e6)) throw Error("上一期净值无效。");
+  return {nav:q.nav, date:q.date, previous:q.adjusted ? null : (q.previous ?? null),
+    source:q.source === "online" ? "online" : "manual", adjusted:q.adjusted === true};
+}
+function cleanState(input) {
+  if (!input || input.version !== 1 || !Array.isArray(input.positions) || input.positions.length > 200) {
+    throw Error("备份格式无效，或持仓超过 200 只。");
+  }
+  const codes = new Set();
+  const positions = input.positions.map(p => {
+    if (!p || typeof p.code !== "string" || !/^[0-9]{6}$/.test(p.code) || codes.has(p.code) ||
+        typeof p.name !== "string" || p.name.length > 100 ||
+        !validNumber(p.shares, 0.000001, 1e12) || !validNumber(p.cost, 0, 1e12)) {
+      throw Error("备份含有无效或重复的持仓。");
+    }
+    const dailyFen = p.dailyFen ?? 0;
+    if (!Number.isSafeInteger(dailyFen) || !validNumber(dailyFen, 0, maxDailyFen)) {
+      throw Error("备份含有无效的定投金额。");
+    }
+    codes.add(p.code);
+    return {code:p.code, name:p.name.trim(), shares:p.shares, cost:p.cost, dailyFen, quote:p.quote == null ? null : cleanQuote(p.quote)};
+  });
+  return {version:1, positions};
+}
+let state = blank();
+let serverRevision = null;
+let storageError = "正在读取服务端持仓…";
+let saving = false;
+let loading = false;
+let legacyState = null;
+try {
+  const stored = localStorage.getItem(storeKey);
+  if (stored) legacyState = cleanState(JSON.parse(stored));
+} catch { /* Backup import remains available. */ }
+
+function acceptSnapshot(snapshot) {
+  if (!Number.isSafeInteger(snapshot?.revision) || snapshot.revision < 0) throw Error("服务端数据版本无效。");
+  state = cleanState(snapshot);
+  serverRevision = snapshot.revision;
+}
+async function loadPortfolio() {
+  if (!online || loading || saving) return false;
+  loading = true;
+  const initialRevision = serverRevision;
+  try {
+    const response = await fetch("/api/holdings",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+    const snapshot = await response.json();
+    if (!response.ok) throw Error(snapshot.error || "读取失败。");
+    if (saving || initialRevision !== serverRevision || (serverRevision !== null && document.querySelector("dialog[open]"))) return false;
+    if (snapshot.revision !== serverRevision) {
+      acceptSnapshot(snapshot);
+      refreshReport = "";
+      storageError = "";
+      render();
+    } else if (storageError) {
+      storageError = "";
+      render();
+    }
+    return true;
+  } catch (error) {
+    if (!saving && initialRevision === serverRevision) {
+      storageError = "读取持仓失败 · " + (error.message || "请检查 Docker 服务。");
+      render();
+    }
+    return false;
+  } finally { loading = false; }
+}
+async function commit(next, expectedRevision = serverRevision) {
+  if (serverRevision === null) throw Error("服务端数据尚未加载。");
+  if (saving) throw Error("正在保存另一项修改，请稍后重试。");
+  saving = true;
+  try {
+    const response = await fetch("/api/holdings",{
+      method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({...next,revision:expectedRevision}),signal:AbortSignal.timeout(8000)
+    });
+    const snapshot = await response.json();
+    if (response.status === 409) {
+      acceptSnapshot(snapshot.current);
+      document.querySelectorAll("dialog[open]").forEach(dialog => dialog.close());
+      render();
+      toast(snapshot.error);
+    }
+    if (!response.ok) throw Error(snapshot.error || "服务端保存失败。");
+    acceptSnapshot(snapshot);
+    storageError = "";
+  } finally { saving = false; }
+}
+function previousCalendarDay(day) {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0,10);
+}
+const demoPositions = day => [
+  {code:"012345",name:"示例 · 纳斯达克100联接",shares:16500,cost:22000,dailyFen:5000,quote:{nav:1.3289,previous:1.3426,date:previousCalendarDay(day)}},
+  {code:"023456",name:"示例 · 标普500联接",shares:22000,cost:34000,dailyFen:10000,quote:{nav:1.6314,previous:1.6341,date:day}},
+  {code:"034567",name:"示例 · 黄金ETF联接",shares:17500,cost:22500,dailyFen:3000,quote:{nav:1.4762,previous:1.4616,date:day}}
+];
+const fundName = p => p.name || ("基金 " + p.code);
+const marketValue = p => p.quote ? p.shares * p.quote.nav : null;
+const valueChange = p => p.quote?.previous != null ? p.shares * (p.quote.nav - p.quote.previous) : null;
+const flatSum = (positions, getter) => positions.reduce((sum, p) => sum + getter(p), 0);
+let demo = false;
+let editing = null;
+let navCode = null;
+let dialogRevision = null;
+let refreshing = false;
+let refreshReport = "";
+let portfolioGeneration = 0;
+let toastTimer;
+let lastSync = 0;
+
+function toast(message) {
+  clearTimeout(toastTimer);
+  $("toast").textContent = message;
+  toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 4600);
+}
+function metric(id, text, signValue) {
+  const target = $(id);
+  target.textContent = text;
+  target.classList.remove("up","down");
+  if (signValue != null && direction(signValue)) target.classList.add(direction(signValue));
+}
+function drawSummary(all, quoted, today) {
+  const partial = quoted.length > 0 && quoted.length !== all.length;
+  const invested = flatSum(all, p => p.cost);
+  const knownCost = flatSum(quoted, p => p.cost);
+  const total = flatSum(quoted, marketValue);
+  const pnl = total - knownCost;
+  $("valueLabel").textContent = partial ? "已知持仓市值" : "持仓总市值";
+  metric("value", quoted.length ? money(total) : "—");
+  $("valueNote").textContent = all.length ? `${quoted.length} / ${all.length} 只已有净值` : "等待录入基金";
+  metric("cost", all.length ? money(invested) : "—");
+  $("costNote").textContent = all.length ? `共 ${all.length} 只基金` : "人民币 · 元";
+  $("profitLabel").textContent = partial ? "已知持仓盈亏" : "持有盈亏";
+  metric("profit", quoted.length ? signed(pnl) + " 元" : "—", pnl);
+  $("profitNote").textContent = !quoted.length ? "等待净值" : knownCost > 0
+    ? `收益率 ${signed(100 * pnl / knownCost)}%` : "成本为零，未计算收益率";
+  const day = quoted.reduce((latest,p) => p.quote.date > latest ? p.quote.date : latest, "");
+  const comparable = quoted.filter(p => p.quote.date === day && valueChange(p) != null);
+  const daily = flatSum(comparable, valueChange);
+  metric("change", comparable.length ? signed(daily) + " 元" : "—", daily);
+  $("changeNote").textContent = day ? `${day} · ${comparable.length}/${all.length} 只纳入` : "按当前份额估算";
+
+  const todayComparable = day === today ? comparable : [];
+  if (todayComparable.length) {
+    const previousValue = flatSum(todayComparable,p => p.shares * p.quote.previous);
+    metric("todayProfit",signed(daily) + " 元",daily);
+    $("todayProfitNote").textContent = `${signed(100 * daily / previousValue)}% · ${todayComparable.length}/${all.length} 只计入`;
+  } else {
+    metric("todayProfit","—");
+    $("todayProfitNote").textContent = !all.length ? "等待录入基金"
+      : day === today ? `0/${all.length} 只可计算` : `0/${all.length} 只计入 · 等待今日净值`;
+  }
+  drawAllocation(quoted, total);
+}
+function drawAllocation(quoted, total) {
+  const legend = $("legend");
+  legend.replaceChildren();
+  $("ringCount").textContent = quoted.length;
+  const sorted = [...quoted].sort((a,b) => marketValue(b) - marketValue(a));
+  let percent = 0;
+  const chart = [];
+  sorted.forEach((p,i) => {
+    const weight = 100 * marketValue(p) / total;
+    const color = palette[Math.min(i, 5) % palette.length];
+    chart.push(`${i > 5 ? palette[6] : color} ${percent}% ${i === sorted.length - 1 ? 100 : percent + weight}%`);
+    percent += weight;
+    if (i >= 5) return;
+    const line = node("div","","legend-line");
+    const swatch = node("span","","swatch");
+    swatch.style.background = color;
+    const name = node("span",fundName(p),"name");
+    name.title = fundName(p);
+    line.append(swatch,name,node("span",format(weight,1) + "%","num"));
+    legend.append(line);
+  });
+  if (sorted.length > 5) {
+    const line = node("div","","legend-line");
+    const swatch = node("span","","swatch");
+    swatch.style.background = palette[6];
+    line.append(swatch,node("span",`其他 ${sorted.length - 5} 只`,"name"),
+      node("span",format(100 * flatSum(sorted.slice(5),marketValue) / total,1) + "%","num"));
+    legend.append(line);
+  }
+  $("ring").style.setProperty("--chart",chart.length ? `conic-gradient(${chart.join(",")})` : "#eaf0ed");
+  if (!quoted.length) legend.append(node("p","取得净值后显示各基金的市值占比。","sub"));
+}
+function drawDaily(quoted) {
+  const daily = $("daily");
+  daily.replaceChildren();
+  if (!quoted.length) {
+    const empty = node("div","","daily-empty");
+    empty.append(node("p","等待基金净值"),node("p","跨境基金的净值日期可能晚于市场交易时间。","sub"));
+    daily.append(empty);
+    return;
+  }
+  [...quoted].sort((a,b) => b.quote.date.localeCompare(a.quote.date)).forEach(p => {
+    const line = node("div","","daily-line");
+    const name = node("span",fundName(p),"name");
+    name.title = fundName(p);
+    const delta = valueChange(p);
+    const change = node("span",delta == null ? "—" : signed(delta) + " 元","delta " + (delta == null ? "" : direction(delta)));
+    change.title = p.quote.adjusted ? "数据源标记分红或折算，未估算市值变化"
+      : delta == null ? "缺少上一期净值" : "当前份额 × 两期单位净值之差";
+    line.append(name,node("span",p.quote.date,"sub"),change);
+    daily.append(line);
+  });
+}
+function moneyCell(value) {
+  return node("td",value == null ? "—" : format(value),"num");
+}
+function isWeekday(date) {
+  const weekday = date.getUTCDay();
+  return weekday >= 1 && weekday <= 5;
+}
+function monthWeekdays(day) {
+  const date = new Date(day.slice(0,7) + "-01T00:00:00Z");
+  const month = date.getUTCMonth();
+  let count = 0;
+  while (date.getUTCMonth() === month) {
+    if (isWeekday(date)) count++;
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  return count;
+}
+function drawPlans(all, day) {
+  const scheduled = all.filter(p => p.dailyFen > 0);
+  const dailyFen = flatSum(scheduled,p => p.dailyFen);
+  const weekdays = monthWeekdays(day);
+  const workingToday = isWeekday(new Date(day + "T00:00:00Z"));
+  $("planPerDay").textContent = money(dailyFen / 100);
+  $("planToday").textContent = money(workingToday ? dailyFen / 100 : 0);
+  $("planTodayLabel").textContent = workingToday ? "今日计划" : "今日计划 · 周末";
+  $("planMonth").textContent = money(dailyFen * weekdays / 100);
+  $("planMonthLabel").textContent = "本月估算 · " + weekdays + " 天";
+  $("planSchedule").textContent = (scheduled.length ? scheduled.length + " 只基金已设置 · " : "")
+    + "按周一至周五计算，未扣除节假日。";
+  $("setPlan").textContent = all.length ? "设置定投" : "添加基金";
+  $("setPlan").disabled = demo;
+  $("planEmpty").hidden = !!scheduled.length;
+  $("planTable").hidden = !scheduled.length;
+  const body = $("planRows");
+  body.replaceChildren();
+  for (const p of scheduled) {
+    const row = node("tr");
+    const label = node("td",fundName(p));
+    label.append(node("div",p.code,"sub code"));
+    const buttons = node("td");
+    if (demo) buttons.textContent = "—";
+    else buttons.append(action("调整",() => openPlan(p.code)));
+    row.append(label,node("td",money(p.dailyFen / 100),"num"),
+      node("td",money(p.dailyFen * weekdays / 100),"num"),buttons);
+    body.append(row);
+  }
+}
+function drawPositions(all) {
+  const query = $("search").value.trim().toLowerCase();
+  const filtered = all.filter(p => (p.code + " " + fundName(p)).toLowerCase().includes(query));
+  $("positionCount").textContent = query ? `${filtered.length} / ${all.length} 只基金` : `${all.length} 只基金`;
+  $("tableWrap").hidden = !filtered.length;
+  $("empty").hidden = !!filtered.length;
+  $("emptyTitle").textContent = all.length ? "没有匹配的基金" : "还没有持仓";
+  $("emptyText").textContent = all.length ? "可以换一个代码或名称搜索。" : "填写基金代码、持有份额与成本，开始汇总。";
+  $("emptyAdd").hidden = !!all.length || demo;
+  const body = $("rows");
+  body.replaceChildren();
+  filtered.forEach(p => {
+    const value = marketValue(p);
+    const pnl = value == null ? null : value - p.cost;
+    const row = node("tr");
+    const label = node("td");
+    const name = node("span",fundName(p),"fund-name");
+    name.title = fundName(p);
+    const meta = node("div","","sub code");
+    if (demo) meta.textContent = p.code;
+    else {
+      const link = node("a",p.code + " ↗");
+      link.href = "https://fund.eastmoney.com/" + p.code + ".html";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.setAttribute("aria-label",p.code + " 天天基金数据页");
+      meta.append(link);
+    }
+    label.append(name,meta);
+    const nav = node("td",p.quote ? format(p.quote.nav,4,6) : "待更新","num");
+    if (p.quote) nav.append(node("div",p.quote.date + (p.quote.source === "manual" ? " · 手动" : ""),"sub"));
+    const profit = node("td",pnl == null ? "—" : signed(pnl),"num " + (pnl == null ? "" : direction(pnl)));
+    if (pnl != null && p.cost > 0) profit.append(node("div",signed(100 * pnl / p.cost) + "%","sub"));
+    const buttons = node("td");
+    if (demo) buttons.textContent = "—";
+    else buttons.append(action("编辑",() => openPosition(p)), action("录净值",() => openNav(p)));
+    const plan = node("td","","num");
+    const planText = p.dailyFen ? money(p.dailyFen / 100) : "设置";
+    if (demo) plan.textContent = p.dailyFen ? planText : "—";
+    else {
+      const planButton = action(planText,() => openPlan(p.code));
+      planButton.setAttribute("aria-label","设置 " + fundName(p) + " 的每日定投");
+      plan.append(planButton);
+    }
+    row.append(label,node("td",format(p.shares,0,6),"num"),moneyCell(p.cost),nav,moneyCell(value),profit,plan,buttons);
+    body.append(row);
+  });
+}
+function render() {
+  const day = localDay();
+  const positions = demo ? demoPositions(day) : state.positions;
+  const quoted = positions.filter(p => p.quote);
+  $("today").textContent = day;
+  $("demoNotice").hidden = !demo;
+  $("demoText").textContent = demo ? "返回我的持仓" : "查看示例";
+  $("migrateNotice").hidden = demo || serverRevision !== 0 || !!state.positions.length || !legacyState?.positions.length;
+  $("syncNotice").hidden = demo || !(storageError || refreshReport);
+  $("syncNotice").textContent = storageError || refreshReport;
+  $("syncNotice").classList.toggle("warn",Boolean(storageError.startsWith("读取") || refreshReport.includes("未能")));
+  $("add").disabled = demo || serverRevision === null;
+  $("emptyAdd").disabled = serverRevision === null;
+  $("export").disabled = demo || serverRevision === null;
+  $("import").disabled = demo || serverRevision === null;
+  $("refresh").hidden = !online;
+  $("refresh").disabled = demo || refreshing || !positions.length;
+  $("refreshText").textContent = refreshing ? "正在刷新…" : "刷新净值";
+  drawSummary(positions, quoted, day);
+  drawDaily(quoted);
+  drawPlans(positions, day);
+  $("setPlan").disabled = demo || serverRevision === null;
+  drawPositions(positions);
+}
+function fillPlanAmount() {
+  const position = state.positions.find(p => p.code === $("planCode").value);
+  $("planAmount").value = position?.dailyFen ? (position.dailyFen / 100).toFixed(2) : "";
+  $("planError").textContent = "";
+}
+function openPlan(code) {
+  if (!state.positions.length) return openPosition();
+  const select = $("planCode");
+  select.replaceChildren(...state.positions.map(p => new Option(fundName(p) + " · " + p.code,p.code)));
+  if (code) select.value = code;
+  fillPlanAmount();
+  dialogRevision = serverRevision;
+  $("planDialog").showModal();
+  if (code) $("planAmount").focus();
+}
+$("planCode").onchange = fillPlanAmount;
+$("planForm").addEventListener("submit",async event => {
+  event.preventDefault();
+  const code = $("planCode").value;
+  const dailyFen = Math.round($("planAmount").valueAsNumber * 100);
+  if (!Number.isSafeInteger(dailyFen) || !validNumber(dailyFen, 0, maxDailyFen)) {
+    $("planError").textContent = "请填写有效的定投金额。";
+    return;
+  }
+  const current = state.positions.find(p => p.code === code);
+  if (!current) {
+    $("planError").textContent = "这只基金已删除，请重新选择。";
+    return;
+  }
+  try {
+    await commit({version:1,positions:state.positions.map(p => p.code === code ? {...p,dailyFen} : p)},dialogRevision);
+  } catch (error) {
+    $("planError").textContent = error.message;
+    return;
+  }
+  $("planDialog").close();
+  render();
+  toast(dailyFen ? "定投计划已保存" : "已关闭这只基金的定投计划");
+});
+function updateCostPreview() {
+  const unit = $("costMode").value === "unit";
+  $("costTitle").textContent = unit ? "每份成本（元）" : "总成本（元）";
+  $("costInput").placeholder = unit ? "例如 1.2355" : "填你目前剩余份额的总成本";
+  const shares = $("shares").valueAsNumber;
+  const amount = $("costInput").valueAsNumber;
+  $("formCostPreview").textContent = validNumber(shares,0.000001,1e12) && validNumber(amount,0,1e12)
+    ? unit ? "折合总成本 " + money(shares*amount) : "折合每份成本 ¥" + format(amount/shares,4,8) : "";
+}
+function openPosition(p = null) {
+  editing = p?.code ?? null;
+  dialogRevision = serverRevision;
+  $("positionTitle").textContent = p ? "编辑基金" : "添加基金";
+  $("positionForm").reset();
+  $("positionError").textContent = "";
+  $("code").readOnly = !!p;
+  $("delete").hidden = !p;
+  if (p) {
+    $("code").value = p.code;
+    $("name").value = p.name;
+    $("shares").value = p.shares;
+    $("costInput").value = p.cost;
+  }
+  updateCostPreview();
+  $("positionDialog").showModal();
+  $(p ? "shares" : "code").focus();
+}
+$("costMode").addEventListener("change",updateCostPreview);
+$("shares").addEventListener("input",updateCostPreview);
+$("costInput").addEventListener("input",updateCostPreview);
+$("positionForm").addEventListener("submit",async event => {
+  event.preventDefault();
+  const code = $("code").value.trim();
+  const shares = $("shares").valueAsNumber;
+  const amount = $("costInput").valueAsNumber;
+  const cost = $("costMode").value === "unit" ? shares * amount : amount;
+  if (!editing && state.positions.some(p => p.code === code)) {
+    $("positionError").textContent = "该代码已添加。可在持仓明细中编辑份额和总成本。";
+    return;
+  }
+  if (!editing && state.positions.length >= 200) {
+    $("positionError").textContent = "持仓数量已达到 200 只。";
+    return;
+  }
+  if (!/^[0-9]{6}$/.test(code) || !validNumber(shares,0.000001,1e12) || !validNumber(cost,0,1e12)) {
+    $("positionError").textContent = "请核对 6 位基金代码、份额和折合总成本。";
+    return;
+  }
+  const original = state.positions.find(p => p.code === editing);
+  if (editing && !original) {
+    $("positionError").textContent = "该持仓已删除，请关闭窗口后重新添加。";
+    return;
+  }
+  const position = {code,name:$("name").value.trim(),shares,cost,dailyFen:original?.dailyFen ?? 0,quote:original?.quote ?? null};
+  const positions = editing ? state.positions.map(p => p.code === code ? position : p) : [...state.positions,position];
+  try {
+    await commit({version:1,positions},dialogRevision);
+  } catch (error) {
+    $("positionError").textContent = error.message;
+    return;
+  }
+  $("positionDialog").close();
+  $("search").value = "";
+  render();
+  toast("持仓已保存");
+  if (!original && online) sync([position]);
+});
+$("delete").onclick = async () => {
+  const position = state.positions.find(p => p.code === editing);
+  if (!position || !confirm(`删除 ${fundName(position)} 的持仓和净值记录？`)) return;
+  try {
+    await commit({version:1,positions:state.positions.filter(p => p.code !== editing)},dialogRevision);
+    portfolioGeneration++;
+    refreshReport = "";
+  } catch (error) {
+    $("positionError").textContent = error.message;
+    return;
+  }
+  $("positionDialog").close();
+  render();
+  toast("持仓已删除");
+};
+function openNav(p) {
+  navCode = p.code;
+  dialogRevision = serverRevision;
+  $("navForm").reset();
+  $("navFor").textContent = fundName(p) + " · " + p.code;
+  $("navDate").max = localDay();
+  $("navDate").value = p.quote?.date ?? localDay();
+  $("navInput").value = p.quote?.nav ?? "";
+  $("prevInput").value = p.quote?.previous ?? "";
+  $("clearNav").hidden = !p.quote;
+  $("navError").textContent = "";
+  $("navDialog").showModal();
+}
+async function saveQuote(quote) {
+  if (!state.positions.some(p => p.code === navCode)) throw Error("这只持仓已删除。");
+  await commit({version:1,positions:state.positions.map(p => p.code === navCode ? {...p,quote} : p)},dialogRevision);
+  refreshReport = "";
+  $("navDialog").close();
+  render();
+  toast(quote ? "净值已保存" : "净值已清除");
+}
+$("navForm").addEventListener("submit",async event => {
+  event.preventDefault();
+  try {
+    await saveQuote(cleanQuote({
+      nav:$("navInput").valueAsNumber,date:$("navDate").value,source:"manual",
+      previous:$("prevInput").value === "" ? null : $("prevInput").valueAsNumber
+    }));
+  } catch (error) {
+    $("navError").textContent = error.message || "无法保存净值。";
+  }
+});
+$("clearNav").onclick = async () => {
+  if (!confirm("清除这只基金的净值记录？")) return;
+  try { await saveQuote(null); } catch (error) { $("navError").textContent = error.message; }
+};
+const syncQueue = new Map();
+async function sync(positions = state.positions) {
+  if (!online || demo || !positions.length) return;
+  for (const p of positions) syncQueue.set(p.code,p);
+  if (refreshing) return;
+  refreshing = true;
+  refreshReport = "";
+  render();
+  let succeeded = 0, skipped = 0;
+  const failed = new Map();
+  while (syncQueue.size) {
+    const chunk = [...syncQueue.values()].slice(0,4);
+    for (const p of chunk) syncQueue.delete(p.code);
+    const generation = portfolioGeneration;
+    const results = await Promise.all(chunk.map(async initial => {
+      failed.delete(initial.code);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(),14000);
+      try {
+        const response = await fetch("/api/nav/" + initial.code, {cache:"no-store",signal:controller.signal});
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || "数据源未返回净值");
+        return {initial,quote:cleanQuote(data),name:typeof data.name === "string" ? data.name.slice(0,100) : ""};
+      } catch (error) {
+        if (generation === portfolioGeneration) {
+          failed.set(initial.code,error.name === "AbortError" ? "查询超时" : error.message);
+        }
+      } finally { clearTimeout(timer); }
+    }));
+    if (generation !== portfolioGeneration) continue;
+    const updates = new Map();
+    for (const result of results) {
+      if (!result) continue;
+      const {initial,quote,name} = result;
+      const current = state.positions.find(p => p.code === initial.code);
+      if (!current) continue;
+      if (JSON.stringify(current.quote) !== JSON.stringify(initial.quote) ||
+          (current.quote && (current.quote.date > quote.date || current.quote.date === quote.date && current.quote.source === "manual"))) {
+        skipped++;
+        continue;
+      }
+      if (JSON.stringify(current.quote) === JSON.stringify(quote) && (current.name || !name)) {
+        succeeded++;
+        continue;
+      }
+      updates.set(current.code,{...current,name:current.name || name,quote});
+    }
+    if (updates.size) {
+      if (document.querySelector("dialog[open]") || saving) {
+        for (const code of updates.keys()) failed.set(code,"页面正在编辑，请稍后刷新");
+        continue;
+      }
+      try {
+        await commit({version:1,positions:state.positions.map(p => updates.get(p.code) || p)});
+        succeeded += updates.size;
+      } catch (error) {
+        for (const code of updates.keys()) failed.set(code,error.message);
+      }
+    }
+  }
+  refreshing = false;
+  lastSync = Date.now();
+  refreshReport = failed.size
+    ? `${failed.size} 只基金未能刷新 · ${[...failed].slice(0,3).map(([code,msg]) => code + " " + (msg || "暂无净值")).join("；")}${failed.size > 3 ? "…" : ""}。原有净值已保留。`
+    : succeeded || skipped ? `已查询 ${succeeded + skipped} 只基金${skipped ? " · " + skipped + " 只保留本地净值" : ""} · ${new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"})}` : "";
+  render();
+}
+function setDemo(active) {
+  demo = active;
+  $("search").value = "";
+  render();
+}
+$("export").onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));
+  const download = node("a");
+  download.href = url;
+  download.download = "基金持仓备份-" + localDay() + ".json";
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url),1500);
+  toast("已生成持仓备份");
+};
+$("import").onclick = () => $("importFile").click();
+$("importFile").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 2_000_000) throw Error("备份文件过大。");
+    const next = cleanState(JSON.parse(await file.text()));
+    if (state.positions.length && !confirm(`用备份中的 ${next.positions.length} 只基金替换现有的 ${state.positions.length} 只？`)) return;
+    await commit(next);
+    portfolioGeneration++;
+    syncQueue.clear();
+    refreshReport = "";
+    $("search").value = "";
+    render();
+    toast(`已导入 ${next.positions.length} 只基金`);
+  } catch (error) {
+    toast("导入失败 · " + error.message);
+  }
+};
+$("migrate").onclick = async () => {
+  if (serverRevision !== 0 || state.positions.length || !legacyState?.positions.length) return;
+  try {
+    await commit(legacyState,0);
+    render();
+    toast("旧版持仓已复制到 holdings.json");
+    sync();
+  } catch (error) { toast("迁移失败 · " + error.message); }
+};
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.onclick = () => $(button.dataset.close).close();
+});
+$("add").onclick = () => openPosition();
+$("emptyAdd").onclick = () => openPosition();
+$("setPlan").onclick = () => openPlan();
+$("search").oninput = render;
+$("demoToggle").onclick = () => setDemo(!demo);
+$("exitDemo").onclick = () => setDemo(false);
+$("refresh").onclick = () => sync();
+async function updateVisiblePage() {
+  if (document.hidden) return;
+  if ($("today").textContent !== localDay()) render();
+  if (refreshing || document.querySelector("dialog[open]")) return;
+  if (await loadPortfolio() && Date.now() - lastSync > 30 * 60 * 1000) sync();
+}
+document.addEventListener("visibilitychange",updateVisiblePage);
+window.addEventListener("focus",updateVisiblePage);
+setInterval(updateVisiblePage,15000);
+if (!online) storageError = "请启动 Docker 服务，然后通过 http://127.0.0.1:8765 打开页面。";
+render();
+updateVisiblePage();
+</script>
+</body>
+</html>

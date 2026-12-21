@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "positions": [
+    {
+      "code": "000834",
+      "name": "大成纳斯达克100ETF联接(QDII)A",
+      "shares": 5964.28,
+      "cost": 23040.013639999997,
+      "dailyFen": 0,
+      "quote": {
+        "nav": 5.7189,
+        "date": "2026-12-17",
+        "previous": 5.4807,
+        "source": "online",
+        "adjusted": false
+      }
+    }
+  ],
+  "revision": 2
+}
