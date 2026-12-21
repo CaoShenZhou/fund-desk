@@ -12,9 +12,13 @@
 
 启动后访问 [http://127.0.0.1:8765](http://127.0.0.1:8765)。使用时保持启动窗口打开，按 `Ctrl+C` 停止服务。
 
-### Windows 从源码编译
+## 从源码编译
 
-如需重新编译，请安装与系统架构匹配的 Go 1.27.0 或更新版本，然后在仓库根目录打开 PowerShell 并运行以下命令。
+仓库已提供三个平台的预编译文件。如需重新编译，请安装与系统架构匹配的 Go 1.27.0 或更新版本，并从仓库根目录运行对应命令。编译会替换 `app/bin/` 下对应启动脚本使用的可执行文件。
+
+### Windows
+
+在 PowerShell 中运行。
 
 ```powershell
 cd app
@@ -22,7 +26,23 @@ go build -trimpath -ldflags="-s -w" -o "bin/fund-desk-$(go env GOARCH).exe" .
 cd ..
 ```
 
-编译完成后即可使用 Windows 本地启动脚本和 Docker 启动脚本。
+### Linux
+
+```sh
+cd app
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "bin/fund-desk-$(go env GOARCH)" .
+cd ..
+```
+
+### macOS
+
+```sh
+cd app
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/fund-desk-macos .
+cd ..
+```
+
+这条命令生成与本机 Go 工具链架构匹配的单架构文件，仓库随附的 macOS 预编译文件同时支持 Intel 和 Apple 芯片。
 
 ## Docker 部署
 
