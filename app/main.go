@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -24,10 +25,11 @@ import (
 var dashboard []byte
 
 type dashboardHandler struct {
-	store     *portfolioStore
-	navClient *http.Client
-	mode      string
-	instance  string
+	store           *portfolioStore
+	navClient       *http.Client
+	overviewRefresh sync.Mutex
+	mode            string
+	instance        string
 }
 
 func (app *dashboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -62,6 +64,10 @@ func (app *dashboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		app.getHoldings(w, accountID(r))
 	case r.Method == http.MethodPut && r.URL.Path == "/api/holdings":
 		app.putHoldings(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/api/overview":
+		app.getOverview(w)
+	case r.Method == http.MethodPost && r.URL.Path == "/api/overview/refresh":
+		app.refreshOverview(w, r)
 	case (r.Method == http.MethodPost || r.Method == http.MethodPatch) && r.URL.Path == "/api/accounts":
 		app.saveAccount(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/api/nav/"):

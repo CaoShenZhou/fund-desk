@@ -52,6 +52,14 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3vw,39px);line-height:1.25;letter-sp
 .stat-value{font-size:clamp(19px,2.1vw,31px);font-weight:690;line-height:1.22;letter-spacing:-.045em;margin:9px 0 6px;overflow-wrap:anywhere}
 .stat-value,.num,.code{font-variant-numeric:tabular-nums}.hint{font-size:12px;color:var(--muted)}
 .up{color:var(--up)}.down{color:var(--down)}
+.overview-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+.stat.primary .up{color:#ffb2a6}.stat.primary .down{color:#a7e6c2}
+.overview-table{min-width:670px}
+.overview-table .hint{display:block}
+.overview-table tfoot{background:#f2f7f4;font-weight:650}
+.overview-table tfoot th{background:inherit;color:var(--ink);font-size:inherit}
+.overview-table tbody a{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-weight:650}
+.overview-table .num{white-space:normal}
 .mid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
 .panel{min-width:0}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px}
@@ -116,6 +124,8 @@ dialog::backdrop{background:#0d271f85}
 @media(max-width:930px){.app{display:block}.sidebar{position:static;height:auto;padding:11px 19px;flex-direction:row;gap:15px;align-items:center;flex-wrap:wrap}.sidebar nav,.side-bottom{display:flex;margin:0;gap:3px;flex-wrap:wrap}.side-bottom{margin-left:auto}.side-bottom small{display:none}.side-btn,.sidebar nav a{padding:6px 8px;font-size:13px}main{padding-top:22px}}
 @media(max-width:660px){main{padding:19px 13px}.sidebar{padding-inline:13px;gap:6px 13px}.logo{width:31px;height:31px;padding-bottom:6px}.brand{font-size:15px}.sidebar nav{display:none}.top{align-items:flex-start;flex-direction:column;margin-bottom:18px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:104px;padding-block:13px}.stat:last-child{grid-column:1/-1}.mid{grid-template-columns:1fr;gap:10px;margin:11px 0}.panel-head{padding:12px 13px}.allocated{padding-inline:13px}.daily-list{margin-inline:13px}}
 @media(max-width:660px){.top-tools{justify-items:start}.account-controls{justify-content:flex-start}.plan-summary{gap:5px;padding:0 12px 12px}.plan-tile{padding:8px 6px}.plan-tile .sub{font-size:11px}.plan-empty{padding-inline:13px}}
+@media(max-width:1140px){.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:660px){.sidebar nav{display:flex}.sidebar nav .detail-nav{display:none}.overview-stats .stat:last-child{grid-column:auto}}
 @media(prefers-reduced-motion:no-preference){button,a{transition:background-color .12s,color .12s}}
 </style>
 </head>
@@ -124,9 +134,10 @@ dialog::backdrop{background:#0d271f85}
   <aside class="sidebar">
     <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>基金持仓台</div>
     <nav aria-label="页面导航">
-      <a class="active" href="#overview"><span class="nav-icon" aria-hidden="true">▦</span>持仓概况</a>
-      <a href="#plans"><span class="nav-icon" aria-hidden="true">▥</span>每日定投</a>
-      <a href="#positions"><span class="nav-icon" aria-hidden="true">▤</span>基金明细</a>
+      <a id="allAccountsLink" href="#all-accounts"><span class="nav-icon" aria-hidden="true">▦</span>所有账户总览</a>
+      <a class="active" id="holdingsLink" href="#overview"><span class="nav-icon" aria-hidden="true">▣</span>持仓概况</a>
+      <a class="detail-nav" href="#plans"><span class="nav-icon" aria-hidden="true">▥</span>每日定投</a>
+      <a class="detail-nav" href="#positions"><span class="nav-icon" aria-hidden="true">▤</span>基金明细</a>
     </nav>
     <div class="side-bottom">
       <button class="side-btn" id="demoToggle"><span class="nav-icon" aria-hidden="true">◈</span><span id="demoText">查看示例</span></button>
@@ -136,6 +147,39 @@ dialog::backdrop{background:#0d271f85}
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
   </aside>
+  <main id="all-accounts" hidden>
+    <header class="top">
+      <div>
+        <p class="kicker"><span class="dot"></span><span id="overviewDay"></span> · 人民币</p>
+        <h1>所有账户总览</h1>
+        <p class="muted" id="overviewCoverage"></p>
+      </div>
+      <button class="btn primary" id="refreshOverview" type="button" disabled><span aria-hidden="true">↻</span><span id="refreshOverviewText">刷新全部净值</span></button>
+    </header>
+    <div class="notice" id="overviewNotice" hidden role="status"></div>
+    <section class="stats overview-stats" aria-label="全部账户盈亏">
+      <article class="stat primary"><p class="stat-label">持有净盈亏</p><p class="stat-value num" id="overviewNet">—</p><p class="hint" id="overviewReturn"></p></article>
+      <article class="stat today"><p class="stat-label">今日盈亏<span class="sub">（估算）</span></p><p class="stat-value num" id="overviewToday">—</p><p class="hint" id="overviewTodayNote"></p></article>
+      <article class="stat"><p class="stat-label">盈利持仓合计</p><p class="stat-value num" id="overviewGains">—</p></article>
+      <article class="stat"><p class="stat-label">亏损持仓合计</p><p class="stat-value num" id="overviewLosses">—</p></article>
+    </section>
+    <section class="panel holdings" id="overviewDetails" aria-labelledby="overviewDetailsTitle" hidden>
+      <div class="panel-head"><h2 id="overviewDetailsTitle">账户明细</h2></div>
+      <div class="table-wrap" tabindex="0" aria-labelledby="overviewDetailsTitle">
+        <table class="overview-table">
+          <thead><tr>
+            <th scope="col">账户</th><th scope="col">已有净值 / 持仓</th><th scope="col">总成本</th>
+            <th scope="col">已知市值</th><th scope="col">持有净盈亏</th><th scope="col">今日盈亏</th>
+          </tr></thead>
+          <tbody id="overviewRows"></tbody>
+          <tfoot id="overviewTotal"></tfoot>
+        </table>
+      </div>
+    </section>
+    <footer>
+      <span>持有盈亏按当前持仓的净值与成本计算。今日盈亏仅纳入北京时间今日披露且有上期净值可比较的持仓。</span>
+    </footer>
+  </main>
   <main id="overview">
     <header class="top">
       <div>
@@ -496,6 +540,13 @@ let portfolioGeneration = 0;
 let toastTimer;
 let lastSync = 0;
 let takingScreenshot = false;
+let overviewState = null;
+let overviewLoading = false;
+let overviewRefreshing = false;
+let overviewError = "";
+let overviewReport = "";
+let overviewRefreshFailed = false;
+const showingOverview = () => location.hash === "#all-accounts";
 
 function toast(message) {
   clearTimeout(toastTimer);
@@ -508,6 +559,105 @@ function metric(id, text, signValue) {
   target.classList.remove("up","down");
   if (signValue != null && direction(signValue)) target.classList.add(direction(signValue));
 }
+function overviewRow(totals) {
+  const row = node("tr");
+  const label = node("th", totals.id ? "" : "全部账户");
+  label.scope = "row";
+  if (totals.id) {
+    const link = node("a", totals.name);
+    link.href = "#overview";
+    link.title = totals.name;
+    link.onclick = event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      switchAccount(totals.id);
+    };
+    label.append(link);
+  }
+  const net = totals.gains + totals.losses;
+  const pnlCell = (value, count) => node("td",count ? signed(value) + " 元" : "—","num " + direction(value));
+  const todayCell = pnlCell(totals.today, totals.todayCount);
+  if (totals.positions) todayCell.append(node("span",`${totals.todayCount}/${totals.positions} 笔计入`,"hint"));
+  row.append(label,node("td",`${totals.quoted} / ${totals.positions}`,"num"),
+    moneyCell(totals.positions ? totals.cost : null),moneyCell(totals.quoted ? totals.value : null),
+    pnlCell(net,totals.quoted),todayCell);
+  return row;
+}
+function acceptOverview(snapshot) {
+  const next = {day:snapshot.day,accounts:snapshot.accounts,total:snapshot.total};
+  if (JSON.stringify(next) === JSON.stringify(overviewState)) return;
+  overviewState = next;
+  const {day,accounts,total} = next;
+  const net = total.gains + total.losses;
+  $("overviewDay").textContent = day;
+  $("overviewCoverage").textContent = `${accounts.length} 个账户 · ${total.positions} 笔持仓 · ${total.quoted} 笔已有净值`;
+  const pnlMetric = (id,value,count) => metric(id,count ? signed(value) + " 元" : "—",value);
+  pnlMetric("overviewNet", net, total.quoted);
+  pnlMetric("overviewGains", total.gains, total.quoted);
+  pnlMetric("overviewLosses", total.losses, total.quoted);
+  pnlMetric("overviewToday", total.today, total.todayCount);
+  $("overviewReturn").textContent = total.quotedCost > 0 ? `已知持仓收益率 ${signed(100 * net / total.quotedCost)}%`
+    : total.quoted ? "已知持仓成本为零" : total.positions ? "等待净值" : "暂无持仓";
+  $("overviewTodayNote").textContent = total.positions
+    ? `${total.todayCount}/${total.positions} 笔计入${total.todayCount ? "" : " · 等待可比较净值"}` : "暂无持仓";
+  $("overviewRows").replaceChildren(...accounts.map(overviewRow));
+  $("overviewTotal").replaceChildren(overviewRow(total));
+  $("overviewDetails").hidden = false;
+}
+function renderOverviewStatus() {
+  $("refreshOverview").disabled = !overviewState?.total.positions || overviewLoading || overviewRefreshing || refreshing || saving || namingAccount;
+  $("refreshOverviewText").textContent = overviewRefreshing ? "正在刷新全部净值…" : "刷新全部净值";
+  const notice = $("overviewNotice");
+  notice.textContent = overviewError || (overviewRefreshing ? "正在查询全部账户的基金净值…" : overviewReport)
+    || (!overviewState ? (online ? "正在读取所有账户…" : storageError) : "");
+  notice.hidden = !notice.textContent;
+  notice.classList.toggle("warn", Boolean(overviewError || !overviewRefreshing && overviewRefreshFailed));
+}
+async function loadOverview() {
+  if (!online || overviewLoading || overviewRefreshing) return;
+  overviewLoading = true;
+  renderOverviewStatus();
+  try {
+    const response = await fetch("/api/overview",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+    const snapshot = await response.json();
+    if (!response.ok) throw Error(snapshot.error || "读取失败。");
+    acceptOverview(snapshot);
+    overviewError = "";
+  } catch (error) {
+    overviewError = "读取账户总览失败 · " + error.message;
+  } finally {
+    overviewLoading = false;
+    renderOverviewStatus();
+  }
+}
+$("refreshOverview").onclick = async () => {
+  overviewRefreshing = true;
+  overviewError = "";
+  overviewReport = "";
+  overviewRefreshFailed = false;
+  renderOverviewStatus();
+  render();
+  try {
+    const response = await fetch("/api/overview/refresh",{method:"POST"});
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || "未能更新净值。");
+    acceptOverview(result);
+    overviewRefreshFailed = result.failed > 0;
+    overviewReport = `已查询 ${result.checked} 只基金，更新 ${result.updated} 笔持仓`
+      + (result.failed ? ` · ${result.failed} 只未能刷新，已保留原有净值` : "");
+    lastSync = Date.now();
+    refreshReport = "";
+  } catch (error) {
+    overviewRefreshFailed = true;
+    overviewReport = "刷新全部净值失败 · " + error.message;
+  } finally {
+    overviewRefreshing = false;
+    renderOverviewStatus();
+    if (!showingOverview()) {
+      render();
+      updateVisiblePage();
+    }
+  }
+};
 function drawSummary(all, quoted, today) {
   const partial = quoted.length > 0 && quoted.length !== all.length;
   const invested = flatSum(all, p => p.cost);
@@ -709,6 +859,7 @@ function renderAccountControls() {
   $("renameAccount").disabled = serverRevision === null || controlsDisabled;
 }
 function render() {
+  const allAccounts = showingOverview();
   const day = localDay();
   const positions = demo ? demoPositions(day) : state.positions;
   const quoted = positions.filter(p => p.quote);
@@ -722,17 +873,20 @@ function render() {
   $("syncNotice").classList.toggle("warn",Boolean(storageError.startsWith("读取") || refreshReport.includes("未能")));
   $("add").disabled = demo || serverRevision === null;
   $("emptyAdd").disabled = serverRevision === null;
+  $("export").hidden = allAccounts;
+  $("import").hidden = allAccounts;
   $("export").disabled = demo || serverRevision === null;
   $("import").disabled = demo || serverRevision === null;
   $("screenshot").disabled = takingScreenshot || (!demo && serverRevision === null);
   $("refresh").hidden = !online;
-  $("refresh").disabled = demo || refreshing || !positions.length;
+  $("refresh").disabled = demo || refreshing || overviewRefreshing || !positions.length;
   $("refreshText").textContent = refreshing ? "正在刷新…" : "刷新净值";
   drawSummary(positions, quoted, day);
   drawDaily(quoted);
   drawPlans(positions, day);
   $("setPlan").disabled = demo || serverRevision === null;
   drawPositions(positions);
+  renderOverviewStatus();
 }
 function switchAccount(id) {
   if (id === accountID || saving || namingAccount) {
@@ -966,7 +1120,7 @@ $("clearNav").onclick = async () => {
   try { await saveQuote(null); } catch (error) { $("navError").textContent = error.message; }
 };
 async function sync(positions = state.positions) {
-  if (!online || demo || !positions.length) return;
+  if (!online || demo || overviewRefreshing || !positions.length) return;
   const queue = refreshing || new Map();
   for (const p of positions) queue.set(p.code,p);
   if (refreshing) return;
@@ -1035,6 +1189,7 @@ async function sync(positions = state.positions) {
 }
 function setDemo(active) {
   demo = active;
+  if (showingOverview()) location.hash = "#overview";
   $("search").value = "";
   render();
 }
@@ -1188,16 +1343,34 @@ $("exitDemo").onclick = () => setDemo(false);
 $("refresh").onclick = () => sync();
 async function updateVisiblePage() {
   if (document.hidden) return;
+  if (showingOverview()) return loadOverview();
   if ($("today").textContent !== localDay()) render();
   if (refreshing || document.querySelector("dialog[open]")) return;
-  if (await loadPortfolio() && Date.now() - lastSync > 30 * 60 * 1000) sync();
+  if (await loadPortfolio() && !showingOverview() && Date.now() - lastSync > 30 * 60 * 1000) sync();
+}
+function showPage() {
+  const allAccounts = showingOverview();
+  const changed = $("overview").hidden !== allAccounts;
+  if (allAccounts) demo = false;
+  $("all-accounts").hidden = !allAccounts;
+  $("overview").hidden = allAccounts;
+  $("allAccountsLink").classList.toggle("active",allAccounts);
+  $("holdingsLink").classList.toggle("active",!allAccounts);
+  $(allAccounts ? "allAccountsLink" : "holdingsLink").setAttribute("aria-current","page");
+  $(allAccounts ? "holdingsLink" : "allAccountsLink").removeAttribute("aria-current");
+  if (changed) {
+    if (location.hash === "#plans" || location.hash === "#positions") $(location.hash.slice(1)).scrollIntoView();
+    else window.scrollTo(0,0);
+  }
+  render();
+  updateVisiblePage();
 }
 document.addEventListener("visibilitychange",updateVisiblePage);
 window.addEventListener("focus",updateVisiblePage);
 setInterval(updateVisiblePage,15000);
 if (!online) storageError = "请启动 Docker 服务，然后通过 http://127.0.0.1:8765 打开页面。";
-render();
-updateVisiblePage();
+window.addEventListener("hashchange",showPage);
+showPage();
 </script>
 </body>
 </html>

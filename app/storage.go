@@ -261,9 +261,7 @@ func (s *portfolioStore) initialize() error {
 }
 
 func (s *portfolioStore) read(id string) (holdingsSnapshot, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	f, err := s.readFile()
+	f, err := s.snapshot()
 	if err != nil {
 		return holdingsSnapshot{}, err
 	}
@@ -276,6 +274,12 @@ func (s *portfolioStore) read(id string) (holdingsSnapshot, error) {
 		accounts = append(accounts, entry.accountInfo)
 	}
 	return holdingsSnapshot{portfolio: account.Portfolio, Accounts: accounts}, nil
+}
+
+func (s *portfolioStore) snapshot() (holdingsFile, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.readFile()
 }
 
 func (s *portfolioStore) readFile() (holdingsFile, error) {
