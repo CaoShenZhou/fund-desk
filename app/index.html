@@ -60,6 +60,8 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3vw,39px);line-height:1.25;letter-sp
 .legend-line,.daily-line{display:flex;gap:9px;align-items:center;min-width:0}
 .legend-line .name,.daily-line .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .legend-line .swatch{width:8px;height:8px;border-radius:3px;flex:none}
+.daily-head{flex-wrap:wrap}
+.daily-sort{max-width:100%;padding:5px 8px;min-height:34px;border:1px solid #d7e2dc;border-radius:8px;background:#fff;color:var(--ink);font-size:12px}
 .daily-list{margin:0 18px 16px;display:grid;align-content:start;max-height:168px;overflow:auto}
 .daily-line{min-height:32px;border-bottom:1px solid #eef2f0;padding-block:4px}
 .daily-line .sub{flex:0 0 79px;text-align:right}.daily-line .delta{font-variant-numeric:tabular-nums;text-align:right;min-width:62px}
@@ -70,6 +72,12 @@ h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3vw,39px);line-height:1.25;letter-sp
 table{border-collapse:collapse;width:100%;min-width:850px;text-align:right}
 th,td{border-bottom:1px solid #edf1ef;padding:11px 10px;vertical-align:middle;white-space:nowrap}
 th{background:#f8faf9;color:#50665c;font-size:12px;font-weight:600}
+.sort-column{display:inline-flex;align-items:center;gap:4px;padding:3px 0;border:0;border-radius:4px;background:none;color:inherit;font-weight:inherit}
+.sort-column:hover,th[aria-sort] .sort-column{color:var(--accent)}
+.sort-indicator{min-width:1em;text-align:center}
+.sort-indicator::before{content:"↕"}
+th[aria-sort="ascending"] .sort-indicator::before{content:"↑"}
+th[aria-sort="descending"] .sort-indicator::before{content:"↓"}
 td:first-child,th:first-child{text-align:left;padding-left:18px}td:last-child,th:last-child{padding-right:18px}
 tr:last-child td{border-bottom:0}
 .plans{margin-bottom:16px}
@@ -154,7 +162,17 @@ dialog::backdrop{background:#0d271f85}
         </div>
       </section>
       <section class="panel">
-        <div class="panel-head"><div><h2>每日净值概况</h2><p class="sub">每只基金分别显示最新披露日期</p></div></div>
+        <div class="panel-head daily-head">
+          <div><h2>每日净值概况</h2><p class="sub">每只基金分别显示最新披露日期</p></div>
+          <select class="daily-sort" id="dailySort" aria-label="每日净值概况排序">
+            <option value="date-desc">披露日期 · 由新到旧</option>
+            <option value="date-asc">披露日期 · 由旧到新</option>
+            <option value="change-desc">市值变化 · 从高到低</option>
+            <option value="change-asc">市值变化 · 从低到高</option>
+            <option value="name-asc">基金名称 · 正序</option>
+            <option value="name-desc">基金名称 · 倒序</option>
+          </select>
+        </div>
         <div class="daily-list" id="daily"></div>
       </section>
     </div>
@@ -183,7 +201,18 @@ dialog::backdrop{background:#0d271f85}
       </div>
       <div class="table-wrap" id="tableWrap" hidden>
         <table>
-          <thead><tr><th scope="col">基金</th><th scope="col">持有份额</th><th scope="col">总成本</th><th scope="col">单位净值</th><th scope="col">持仓市值</th><th scope="col">持有盈亏</th><th scope="col">工作日定投</th><th scope="col">操作</th></tr></thead>
+          <thead>
+            <tr>
+              <th scope="col" data-sort-field="name"><button type="button" class="sort-column" aria-label="基金名称排序">基金<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" data-sort-field="shares"><button type="button" class="sort-column">持有份额<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" data-sort-field="cost"><button type="button" class="sort-column">总成本<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" data-sort-field="nav"><button type="button" class="sort-column">单位净值<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" data-sort-field="value"><button type="button" class="sort-column">持仓市值<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" data-sort-field="profit"><button type="button" class="sort-column">持有盈亏<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" data-sort-field="plan"><button type="button" class="sort-column">工作日定投<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -382,6 +411,24 @@ const demoPositions = day => [
 const fundName = p => p.name || ("基金 " + p.code);
 const marketValue = p => p.quote ? p.shares * p.quote.nav : null;
 const valueChange = p => p.quote?.previous != null ? p.shares * (p.quote.nav - p.quote.previous) : null;
+const holdingProfit = p => p.quote ? marketValue(p) - p.cost : null;
+const positionSortFields = {
+  name: fundName,
+  shares: p => p.shares,
+  cost: p => p.cost,
+  nav: p => p.quote?.nav,
+  value: marketValue,
+  profit: holdingProfit,
+  plan: p => p.dailyFen
+};
+const dailySortFields = {date: p => p.quote.date, change: valueChange, name: fundName};
+const sortCollator = new Intl.Collator("zh-CN", {numeric:true});
+function compareSortValues(a, b, descending) {
+  if (a == null) return b == null ? 0 : 1;
+  if (b == null) return -1;
+  const result = typeof a === "string" ? sortCollator.compare(a,b) : a - b;
+  return descending ? -result : result;
+}
 const flatSum = (positions, getter) => positions.reduce((sum, p) => sum + getter(p), 0);
 let demo = false;
 let editing = null;
@@ -471,6 +518,8 @@ function drawAllocation(quoted, total) {
 }
 function drawDaily(quoted) {
   const daily = $("daily");
+  const sort = $("dailySort");
+  sort.disabled = quoted.length < 2;
   daily.replaceChildren();
   if (!quoted.length) {
     const empty = node("div","","daily-empty");
@@ -478,7 +527,10 @@ function drawDaily(quoted) {
     daily.append(empty);
     return;
   }
-  [...quoted].sort((a,b) => b.quote.date.localeCompare(a.quote.date)).forEach(p => {
+  const [field, order] = sort.value.split("-");
+  const getValue = dailySortFields[field];
+  const sorted = [...quoted].sort((a,b) => compareSortValues(getValue(a),getValue(b),order === "desc"));
+  sorted.forEach(p => {
     const line = node("div","","daily-line");
     const name = node("span",fundName(p),"name");
     name.title = fundName(p);
@@ -540,6 +592,12 @@ function drawPlans(all, day) {
 function drawPositions(all) {
   const query = $("search").value.trim().toLowerCase();
   const filtered = all.filter(p => (p.code + " " + fundName(p)).toLowerCase().includes(query));
+  const sortHeader = $("tableWrap").querySelector("th[aria-sort]");
+  if (sortHeader) {
+    const getValue = positionSortFields[sortHeader.dataset.sortField];
+    const descending = sortHeader.getAttribute("aria-sort") === "descending";
+    filtered.sort((a,b) => compareSortValues(getValue(a),getValue(b),descending));
+  }
   $("positionCount").textContent = query ? `${filtered.length} / ${all.length} 只基金` : `${all.length} 只基金`;
   $("tableWrap").hidden = !filtered.length;
   $("empty").hidden = !!filtered.length;
@@ -550,7 +608,7 @@ function drawPositions(all) {
   body.replaceChildren();
   filtered.forEach(p => {
     const value = marketValue(p);
-    const pnl = value == null ? null : value - p.cost;
+    const pnl = holdingProfit(p);
     const row = node("tr");
     const label = node("td");
     const name = node("span",fundName(p),"fund-name");
@@ -883,6 +941,21 @@ $("add").onclick = () => openPosition();
 $("emptyAdd").onclick = () => openPosition();
 $("setPlan").onclick = () => openPlan();
 $("search").oninput = render;
+$("dailySort").onchange = () => {
+  render();
+  $("daily").scrollTop = 0;
+};
+for (const button of $("tableWrap").querySelectorAll(".sort-column")) {
+  button.onclick = () => {
+    const header = button.parentElement;
+    const previous = $("tableWrap").querySelector("th[aria-sort]");
+    const ascending = previous === header ? header.getAttribute("aria-sort") === "descending"
+      : header.dataset.sortField === "name";
+    previous?.removeAttribute("aria-sort");
+    header.setAttribute("aria-sort",ascending ? "ascending" : "descending");
+    render();
+  };
+}
 $("demoToggle").onclick = () => setDemo(!demo);
 $("exitDemo").onclick = () => setDemo(false);
 $("refresh").onclick = () => sync();
