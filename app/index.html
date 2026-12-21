@@ -5,163 +5,297 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>基金持仓台</title>
 <style>
-:root{color-scheme:light;--bg:#f4f6f5;--panel:#fff;--ink:#172b25;--muted:#576d63;--line:#e3eae6;--forest:#14382d;--accent:#27664f;--soft:#e6f3eb;--up:#ab312b;--down:#19694b;--amber:#815315}
+:root{
+  color-scheme:light;
+  --ink:#202329;--muted:#646974;--accent:#076bcf;--line:rgba(40,48,63,.1);
+  --up:#ce3240;--down:#00845f;--gap:18px;--pad:24px;
+  --glass:rgba(255,255,255,.62);
+  --edge:1px solid rgba(255,255,255,.83);
+  --shadow:inset 0 1px 1px #ffffffc9,0 5px 22px #232f4508,0 1px 3px #232f450b;
+  --blur:blur(28px) saturate(120%);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-button,input,select{font:inherit}
-button{cursor:pointer}
-button:disabled{cursor:default;opacity:.55}
-a{color:var(--accent);text-underline-offset:3px}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #47a083;outline-offset:3px}
-.app{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
-.sidebar{padding:36px 22px 25px;background:#102c24;color:#d1e5db;display:flex;flex-direction:column;gap:28px;position:sticky;top:0;height:100vh}
-.brand{display:flex;gap:11px;align-items:center;color:#fff;font-size:17px;font-weight:700;white-space:nowrap}
-.logo{width:37px;height:37px;border-radius:11px;background:#c0efd6;display:flex;gap:3px;align-items:flex-end;justify-content:center;padding-bottom:9px;flex:none}
-.logo i{display:block;width:4px;background:#1f664a;border-radius:2px}
-.logo i:nth-child(1){height:8px}.logo i:nth-child(2){height:13px}.logo i:nth-child(3){height:18px}
-.sidebar nav{display:grid;gap:5px}
-.sidebar nav a,.side-btn{border:0;background:transparent;color:inherit;text-decoration:none;border-radius:8px;padding:10px 12px;text-align:left;display:flex;align-items:center;gap:11px}
-.sidebar nav a:hover,.side-btn:hover{background:#24463a;color:white}
-.sidebar nav a.active{background:#274c3e;color:#f1fff6;font-weight:650}
-.nav-icon{width:15px;text-align:center;color:#9edab8}
-.side-bottom{margin-top:auto;display:grid;gap:4px}
-.side-bottom small{margin:9px 12px 0;color:#b5cfc3}
-main{min-width:0;width:100%;max-width:1600px;margin:auto;padding:31px clamp(22px,3.2vw,52px) 32px}
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:26px}
-.top-tools{display:grid;justify-items:end;gap:10px;min-width:0;max-width:100%}
-.account-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 9px;max-width:100%}
-.account-picker{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:650}
-.account-picker span{white-space:nowrap}
-.account-picker select{min-width:0;width:clamp(128px,15vw,205px);min-height:36px;padding:6px 8px;border:1px solid #bcd3c5;border-radius:8px;background:#fff;color:var(--ink);text-overflow:ellipsis}
-.kicker{font-size:12px;color:var(--accent);font-weight:650;letter-spacing:.07em;display:flex;align-items:center;gap:8px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6ab993;flex:none}
-h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3vw,39px);line-height:1.25;letter-spacing:-.035em;margin:6px 0 7px}h2{font-size:18px}h3{font-size:15px}
-.muted,.sub{color:var(--muted)}.sub{font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:8px 13px;min-height:38px;border-radius:8px;border:1px solid #d7e2dc;background:#fff;color:var(--ink);font-weight:560}
-.btn:hover:not(:disabled){background:#edf5ef}.btn.primary{background:#236048;color:white;border-color:#236048}.btn.primary:hover:not(:disabled){background:#174834}.btn.light{background:#f4fbf6;color:#23513c;border-color:#f4fbf6}.btn.light:hover:not(:disabled){background:#d4eddf}.btn.danger{color:#a72f2a}
-.notice{padding:10px 13px;border-radius:8px;background:#edf6ef;color:#315845;margin:-9px 0 15px;font-size:13px;display:flex;justify-content:space-between;gap:12px;align-items:center}
-.notice.warn{background:#fff3df;color:var(--amber)}
-.notice[hidden]{display:none}
-.stats{display:grid;grid-template-columns:1.24fr 1fr 1fr 1fr 1.09fr;gap:12px}
-.stat,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px}
-.stat{min-width:0;padding:17px 16px;min-height:120px}
-.stat.primary{background:var(--forest);color:#fff;border-color:var(--forest)}
-.stat.primary .hint,.stat.primary .stat-label{color:#d1e7dc}
-.stat.today{background:#edf7f0;border-color:#d7ecdf}
-.stat-label{color:var(--muted);font-size:13px;white-space:nowrap}
-.stat-value{font-size:clamp(19px,2.1vw,31px);font-weight:690;line-height:1.22;letter-spacing:-.045em;margin:9px 0 6px;overflow-wrap:anywhere}
-.stat-value,.num,.code{font-variant-numeric:tabular-nums}.hint{font-size:12px;color:var(--muted)}
+[hidden]{display:none!important}
+body{margin:0;background:#f3f4f6;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wallpaper{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(ellipse at 0% 0%,#dce5ef,transparent 55%),
+  radial-gradient(ellipse at 100% 100%,#e2e6ee,transparent 60%),
+  linear-gradient(135deg,#eef0f3,#f7f7f8 60%,#f1f2f5)}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button:disabled,select:disabled{cursor:default;opacity:.52}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid #137aff88;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,2.5vw,36px);line-height:1.24;font-weight:700;letter-spacing:-.035em}
+h2{font-size:19px;letter-spacing:-.02em;line-height:1.4}
+h3{font-size:16px}
+.muted,.sub,.hint,.kicker{color:var(--muted)}
+.sub,.hint{font-size:12px}
+.stat-value,.num,.code,.plan-tile strong,.delta{font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.down{color:var(--down)}
-.overview-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
-.stat.primary .up{color:#ffb2a6}.stat.primary .down{color:#a7e6c2}
-.overview-table{min-width:670px}
-.overview-table .hint{display:block}
-.overview-table tfoot{background:#f2f7f4;font-weight:650}
-.overview-table tfoot th{background:inherit;color:var(--ink);font-size:inherit}
-.overview-table tbody a{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-weight:650}
-.overview-table .num{white-space:normal}
-.mid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
-.panel{min-width:0}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px}
-.panel-head h2{margin-bottom:2px}
-.allocated{min-height:145px;padding:1px 18px 17px;display:flex;gap:19px;align-items:center}
-.ring{--chart:#eaf0ed;width:112px;height:112px;flex:none;background:var(--chart);border-radius:50%;display:grid;place-items:center}
-.ring:before{content:"";width:79px;height:79px;border-radius:50%;background:white;grid-area:1/1}
-.ring div{grid-area:1/1;text-align:center;line-height:1.25;max-width:72px;overflow:hidden}
-.ring strong{display:block;font-size:18px}
-.legend{display:grid;gap:7px;width:100%;min-width:0}
-.legend-line,.daily-line{display:flex;gap:9px;align-items:center;min-width:0}
+.icon{flex:none;width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.app{display:grid;grid-template-columns:218px minmax(0,1fr);gap:clamp(22px,2.6vw,44px);padding:20px 3vw 20px 20px;max-width:1820px;margin:auto}
+.sidebar,.panel,.multi-stat,.primary-card,dialog,.notice{
+  background:var(--glass);border:var(--edge);border-radius:25px;box-shadow:var(--shadow);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)
+}
+.sidebar{position:sticky;top:20px;height:calc(100dvh - 40px);overflow:auto;display:flex;flex-direction:column;gap:30px;padding:24px 14px 18px;border-radius:30px;background:#ffffff59}
+.brand,.sidebar nav a,.side-btn,.btn,.account-picker,.actions,.panel-head,.notice,.dialog-head,.form-foot,.stat-label,.title-line,.account-controls,.legend-line,.daily-line{display:flex;align-items:center}
+.brand{gap:11px;font-size:19px;font-weight:700;letter-spacing:-.03em;padding-left:9px;white-space:nowrap}
+.logo{width:37px;height:37px;display:flex;gap:3px;align-items:flex-end;justify-content:center;padding-bottom:9px;border-radius:11px;background:linear-gradient(145deg,#63cdff,#0989ff 48%,#3355ed);box-shadow:inset 0 1px 2px #ffffffaa,0 3px 8px #2366d831}
+.logo i{width:4px;background:white;border-radius:3px}
+.logo i:nth-child(1){height:9px}.logo i:nth-child(2){height:14px}.logo i:nth-child(3){height:20px}
+.sidebar nav,.side-bottom{display:grid;gap:5px}
+.sidebar nav a,.side-btn{gap:12px;padding:12px 15px;border:0;background:transparent;color:var(--ink);font-weight:500;text-decoration:none;border-radius:18px;white-space:nowrap}
+.sidebar .icon{color:var(--accent);width:20px;height:20px}
+.sidebar nav a:hover,.side-btn:hover{background:#ffffff52}
+.sidebar nav a.active{color:#0065c9;font-weight:650;background:#ffffffbf;box-shadow:inset 0 1px 1px #fff,0 2px 8px #233c740e}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:15px}
+.side-btn{font-size:13px;padding-block:10px}
+main{min-width:0;padding:14px 0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 3px 22px;flex-wrap:wrap}
+.title-line{gap:14px;flex-wrap:wrap}
+.kicker{font-size:13px;font-weight:500}
+#overviewCoverage,.account-controls{margin-top:10px;font-size:13px}
+.account-controls{gap:8px;flex-wrap:wrap}
+.account-picker{border-radius:22px;background:#ffffff80;box-shadow:inset 0 1px 1px #fff;position:relative}
+.account-picker .icon{position:absolute;left:10px;color:var(--accent);pointer-events:none}
+.account-picker select,.daily-sort{border:0;appearance:none;background:transparent;padding:6px 29px 6px 34px;max-width:190px;font-weight:550;text-overflow:ellipsis;border-radius:inherit}
+.account-picker:after,.sort-picker:after{content:"";position:absolute;width:6px;height:6px;right:13px;top:calc(50% - 5px);transform:rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;pointer-events:none}
+.actions,.form-foot{gap:9px;flex-wrap:wrap}
+.btn{display:inline-flex;justify-content:center;gap:7px;white-space:nowrap;padding:9px 16px;min-height:40px;border-radius:24px;border:var(--edge);background:#ffffff99;backdrop-filter:blur(18px);box-shadow:inset 0 1px 1px #ffffffbf,0 2px 8px #19357410;font-size:14px;font-weight:550}
+.btn:hover:not(:disabled){background:#ffffffe6}
+.btn.primary{background:linear-gradient(#168bff,#0069ee);color:white;border-color:#197eff55;box-shadow:inset 0 1px 1px #ffffff78,0 4px 12px #006dff35}
+.btn.primary:hover:not(:disabled){background:#0066dc}
+.inline{border:0;background:none;color:var(--accent);padding:5px 7px;border-radius:12px;white-space:nowrap;font-weight:500}
+.inline:hover{background:#ffffff8c}
+.btn.danger,.inline.red,.error{color:#c42236}
+.notice{padding:10px 17px;border-radius:18px;color:#22558b;margin:0 0 15px;font-size:13px;justify-content:space-between;gap:12px}
+.notice.warn{background:#fff6e5df;color:#854705}
+.stats,.mid{display:grid;grid-template-columns:minmax(0, 2fr) minmax(0, 3fr);gap:var(--gap);margin-bottom:var(--gap)}
+.primary-card{display:flex;flex-direction:column;justify-content:space-between;gap:22px;min-width:0;padding:25px 27px;
+  background:linear-gradient(125deg,#ffffffcf,#f6faff78);box-shadow:var(--shadow)}
+.stat-label{gap:7px;color:var(--muted);font-size:13px;font-weight:500}
+.stat-label .icon{color:var(--accent);width:17px;height:17px}
+.stat,.primary-card{container-type:inline-size}
+.stat-value{font-size:clamp(22px,2vw,30px);font-weight:650;line-height:1.18;letter-spacing:-.035em;margin:6px 0 3px;overflow-wrap:anywhere}
+.primary-card .stat-label{font-size:14px}
+.primary-card .stat-value{font-size:clamp(25px,min(3.4vw,13cqi),48px);letter-spacing:-.045em;margin:7px 0}
+.primary-card .hint{font-size:13px}
+#overviewReturn{border-top:1px solid var(--line);padding-top:14px;font-size:15px;font-weight:500}
+.cost-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.cost-line .num{font-weight:600;font-size:20px;overflow-wrap:anywhere;min-width:0}
+.multi-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:7px 0;position:relative}
+.multi-stat:before,.multi-stat:after{content:"";position:absolute;background:var(--line)}
+.multi-stat:before{width:1px;left:50%;top:10%;bottom:10%}
+.multi-stat:after{height:1px;top:50%;left:4%;right:4%}
+.stat{padding:15px clamp(16px,2vw,32px);min-width:0}
+.holding-stats .multi-stat{grid-auto-rows:1fr}
+.overview-stats .multi-stat .today{grid-column:1/-1}
+.overview-stats .multi-stat:before{top:56%;bottom:9%}
+.overview-stats .multi-stat:after{top:53%}
+.mid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel{min-width:0;overflow:hidden;scroll-margin-top:18px}
+.panel-head{justify-content:space-between;gap:10px;padding:20px var(--pad) 16px;flex-wrap:wrap}
+.panel-head h2{margin-bottom:3px}
+.allocated{padding:2px var(--pad) 22px;display:flex;gap:clamp(18px,2.1vw,36px);align-items:center;min-height:166px}
+.ring{width:clamp(120px,10.5vw,160px);aspect-ratio:1;flex:none;display:grid;place-items:center;position:relative}
+.ring:before{position:absolute;content:"";inset:0;background:var(--chart,#dbe5f5);border-radius:50%;mask:radial-gradient(closest-side,transparent 70%,black 71%)}
+.ring div{text-align:center;line-height:1.3}
+.ring strong{display:block;font-size:26px;letter-spacing:-.03em}
+.legend{flex:1;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:10px}
+.legend-line,.daily-line{gap:10px;min-width:0;font-size:13px}
 .legend-line .name,.daily-line .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.legend-line .swatch{width:8px;height:8px;border-radius:3px;flex:none}
-.daily-head{flex-wrap:wrap}
-.daily-sort{max-width:100%;padding:5px 8px;min-height:34px;border:1px solid #d7e2dc;border-radius:8px;background:#fff;color:var(--ink);font-size:12px}
-.daily-list{margin:0 18px 16px;display:grid;align-content:start;max-height:168px;overflow:auto}
-.daily-line{min-height:32px;border-bottom:1px solid #eef2f0;padding-block:4px}
-.daily-line .sub{flex:0 0 79px;text-align:right}.daily-line .delta{font-variant-numeric:tabular-nums;text-align:right;min-width:62px}
-.daily-empty{min-height:112px;display:grid;align-content:center;gap:4px;color:var(--muted)}
-.holdings .panel-head{border-bottom:1px solid var(--line);flex-wrap:wrap}
-.search{padding:7px 10px;border:1px solid #d7e2dc;background:#f7f9f8;border-radius:8px;color:var(--ink);width:min(200px,100%);min-height:36px}
+.legend-line .swatch{width:10px;height:10px;border-radius:50%;flex:none}
+.legend-line .num,.delta{font-weight:600}
+.sort-picker{position:relative;box-shadow:0 1px 5px #26334812;display:flex;background:#ffffff8c;border:var(--edge);border-radius:18px;font-size:12px;max-width:100%}
+.daily-sort{padding:6px 29px 6px 12px;min-width:0}
+.daily-list{margin:0 var(--pad) 16px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;max-height:200px;overflow:auto}
+.daily-line{min-height:40px;border-bottom:1px solid var(--line);padding-block:6px}
+.daily-line:last-child{border-bottom:0}
+.daily-line .sub{flex:0 0 83px;text-align:right}.daily-line .delta{text-align:right;min-width:86px}
+.daily-empty{min-height:144px;display:grid;align-content:center;justify-items:center;text-align:center;gap:5px;color:var(--muted)}
+.search,.field input,.field select{padding:9px 13px;border:1px solid #ffffffb3;background:#ffffffaa;border-radius:12px;width:100%;min-height:40px}
+.search{border-radius:20px;width:min(210px,100%);font-size:13px;min-height:36px}
+.search::placeholder,.field input::placeholder{color:#647590}
 .table-wrap{overflow:auto}
-table{border-collapse:collapse;width:100%;min-width:850px;text-align:right}
-th,td{border-bottom:1px solid #edf1ef;padding:11px 10px;vertical-align:middle;white-space:nowrap}
-th{background:#f8faf9;color:#50665c;font-size:12px;font-weight:600}
-.sort-column{display:inline-flex;align-items:center;gap:4px;padding:3px 0;border:0;border-radius:4px;background:none;color:inherit;font-weight:inherit}
+table{border-collapse:collapse;width:100%;min-width:940px;text-align:right}
+th,td{border-bottom:1px solid var(--line);padding:13px 10px;vertical-align:middle;white-space:nowrap}
+th{font-weight:600}
+thead th{background:#5265a007;color:var(--muted);font-size:12px;padding-block:10px}
+tbody tr:hover{background:#ffffff55}
+td:first-child,th:first-child{text-align:left;padding-left:var(--pad)}
+td:last-child,th:last-child{padding-right:var(--pad)}
+tr:last-child :is(th,td){border-bottom:0}
+td .fund-name,.overview-table a{max-width:215px;overflow:hidden;text-overflow:ellipsis;display:block;font-weight:600}
+td .sub a{color:inherit}
+.overview-table{min-width:760px}
+.overview-table .hint{display:block;margin-top:3px}
+.overview-table tfoot{background:#ffffff5c;font-weight:650;border-top:1px solid var(--line)}
+.overview-table tfoot th{font-size:inherit}
+.sort-column{display:inline-flex;align-items:center;gap:4px;padding:3px 0;border:0;border-radius:4px;background:none;font-weight:inherit}
 .sort-column:hover,th[aria-sort] .sort-column{color:var(--accent)}
 .sort-indicator{min-width:1em;text-align:center}
-.sort-indicator::before{content:"↕"}
-th[aria-sort="ascending"] .sort-indicator::before{content:"↑"}
-th[aria-sort="descending"] .sort-indicator::before{content:"↓"}
-td:first-child,th:first-child{text-align:left;padding-left:18px}td:last-child,th:last-child{padding-right:18px}
-tr:last-child td{border-bottom:0}
-.plans{margin-bottom:16px}
-.plan-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0 18px 15px}
-.plan-tile{padding:11px 13px;background:#f2f7f4;border:1px solid #e8efea;border-radius:9px;min-width:0}
-.plan-tile strong{display:block;font-size:clamp(16px,1.7vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.plan-empty{padding:0 18px 15px}
-.plan-list{width:100%;min-width:530px}
+.sort-indicator::before{content:"↕";opacity:.55}
+th[aria-sort="ascending"] .sort-indicator::before{content:"↑";opacity:1}
+th[aria-sort="descending"] .sort-indicator::before{content:"↓";opacity:1}
+.plans{margin-bottom:var(--gap)}
+.plan-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 var(--pad) 18px;padding:14px 0;background:#6670810c;border-radius:17px}
+.plan-tile{padding:0 18px;min-width:0}
+.plan-tile+.plan-tile{border-left:1px solid var(--line)}
+.plan-tile strong{display:block;font-size:clamp(18px,1.6vw,24px);font-weight:620;letter-spacing:-.025em;overflow-wrap:anywhere;margin-top:3px}
+.plan-empty{padding:0 var(--pad) 18px}
+.plan-list{min-width:530px}
 .plan-list .muted{text-align:left}
-td .fund-name{max-width:225px;overflow:hidden;text-overflow:ellipsis;display:block;font-weight:650}
-td .sub a{color:inherit}
-.inline{border:0;background:none;color:var(--accent);padding:3px 4px;border-radius:4px;white-space:nowrap}
-.inline:hover{background:#e8f3ec}.inline.red{color:#a7322c}
-.row-empty{text-align:center;padding:28px 15px 30px;display:grid;justify-items:center;gap:6px}.row-empty p{color:var(--muted);margin:0 0 6px}
-.empty-icon{width:42px;height:42px;border-radius:13px;background:#e9f4ed;color:var(--accent);display:grid;place-items:center;font-size:23px;margin-bottom:3px}
-footer{margin-top:14px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
-dialog{border:1px solid var(--line);box-shadow:0 20px 55px #081a1540;border-radius:15px;color:var(--ink);width:min(475px,calc(100% - 28px));max-height:92vh;padding:22px}
-dialog::backdrop{background:#0d271f85}
-.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
-.dialog-head button{border:0;background:transparent;color:var(--muted);font-size:23px;line-height:1;padding:3px 5px;border-radius:4px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:17px 0 7px}
-.field{display:grid;gap:5px;align-content:start;min-width:0}
-.field span{font-weight:600;font-size:13px}
+.row-empty{text-align:center;padding:28px 15px 34px;display:grid;justify-items:center;gap:7px}
+.row-empty p{color:var(--muted);margin-bottom:7px}
+.empty-icon{width:46px;height:46px;border-radius:15px;background:#fff9;color:var(--accent);display:grid;place-items:center;font-size:22px;margin-bottom:5px}
+footer{margin:16px 4px 0;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap}
+dialog{box-shadow:0 22px 75px #0d224035,inset 0 1px 1px #fff;background:#f8f9fbdb;color:var(--ink);width:min(475px,calc(100% - 28px));max-height:92dvh;padding:25px}
+dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
+.dialog-head{justify-content:space-between;gap:8px;margin-bottom:5px}
+.dialog-head button{border:0;background:#66749118;color:var(--muted);font-size:20px;line-height:1;width:30px;height:30px;border-radius:50%}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0 8px}
+.field{display:grid;gap:6px;align-content:start;min-width:0}
+.field span{font-weight:550;font-size:13px}
 .field.full{grid-column:1/-1}
-.field input,.field select{padding:8px 9px;border:1px solid #cfdcd5;border-radius:7px;min-height:37px;width:100%;color:var(--ink);background:white}
-.form-foot{margin-top:16px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.error{color:#a72f2a;font-size:13px;margin-top:7px}
-.toast{position:fixed;right:22px;bottom:20px;max-width:min(420px,calc(100% - 44px));background:#17392e;color:white;padding:11px 15px;border-radius:9px;box-shadow:0 6px 26px #09221833;z-index:2}.toast:empty{display:none}
-[hidden]{display:none!important}
-@media(max-width:1140px){.app{grid-template-columns:186px minmax(0,1fr)}.sidebar{padding-inline:16px}.stats{gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding-inline:12px}}
-@media(max-width:930px){.app{display:block}.sidebar{position:static;height:auto;padding:11px 19px;flex-direction:row;gap:15px;align-items:center;flex-wrap:wrap}.sidebar nav,.side-bottom{display:flex;margin:0;gap:3px;flex-wrap:wrap}.side-bottom{margin-left:auto}.side-bottom small{display:none}.side-btn,.sidebar nav a{padding:6px 8px;font-size:13px}main{padding-top:22px}}
-@media(max-width:660px){main{padding:19px 13px}.sidebar{padding-inline:13px;gap:6px 13px}.logo{width:31px;height:31px;padding-bottom:6px}.brand{font-size:15px}.sidebar nav{display:none}.top{align-items:flex-start;flex-direction:column;margin-bottom:18px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:104px;padding-block:13px}.stat:last-child{grid-column:1/-1}.mid{grid-template-columns:1fr;gap:10px;margin:11px 0}.panel-head{padding:12px 13px}.allocated{padding-inline:13px}.daily-list{margin-inline:13px}}
-@media(max-width:660px){.top-tools{justify-items:start}.account-controls{justify-content:flex-start}.plan-summary{gap:5px;padding:0 12px 12px}.plan-tile{padding:8px 6px}.plan-tile .sub{font-size:11px}.plan-empty{padding-inline:13px}}
-@media(max-width:1140px){.overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:660px){.sidebar nav{display:flex}.sidebar nav .detail-nav{display:none}.overview-stats .stat:last-child{grid-column:auto}}
-@media(prefers-reduced-motion:no-preference){button,a{transition:background-color .12s,color .12s}}
+.form-foot{margin-top:19px;justify-content:flex-end}
+.error{font-size:13px;margin-top:7px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;width:max-content;max-width:calc(100% - 40px);background:#13223fd9;backdrop-filter:blur(18px);color:white;padding:12px 20px;border-radius:22px;box-shadow:0 8px 26px #17244824;z-index:2}
+.toast:empty{display:none}
+@media(max-width:1190px){
+  :root{--gap:14px;--pad:18px}
+  .app{grid-template-columns:190px minmax(0,1fr);gap:20px;padding-inline:14px 20px}
+  .sidebar{padding-inline:10px}
+  .primary-card{padding:21px}
+  .stat{padding:14px 16px}
+  .daily-line{gap:6px}
+}
+@media(max-width:1020px){
+  .app{display:block;padding:14px 20px}
+  .sidebar{position:static;height:auto;padding:10px 14px;flex-direction:row;gap:10px;align-items:center;flex-wrap:wrap}
+  .brand{font-size:16px;padding-left:0;gap:7px}
+  .logo{width:31px;height:31px;padding-bottom:6px}
+  .sidebar nav,.side-bottom{display:flex;gap:3px}
+  .side-bottom{margin:0 0 0 auto;border:0;padding:0}
+  .side-btn,.sidebar nav a{padding:8px;font-size:13px;gap:6px}
+  .sidebar .icon{width:17px;height:17px}
+  .sidebar nav .detail-nav{display:none}
+  .sidebar nav:has(.detail-nav.active) #holdingsLink{color:var(--accent);background:#ffffffbf}
+  main{padding-top:23px}
+}
+@media(max-width:760px){
+  :root{--pad:17px;--gap:13px}
+  .app{padding:12px}
+  .sidebar{gap:10px 4px;border-radius:23px;padding:11px 12px}
+  .sidebar nav{order:3;width:100%}
+  .sidebar nav a{flex:1;justify-content:center}
+  .side-btn{padding:6px}
+  .side-btn .icon{width:20px;height:20px}
+  .side-btn .action-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .top{gap:14px;margin:0 3px 16px}
+  .title-line{gap:10px}
+  .top-tools{width:100%}
+  .actions{gap:6px}
+  .actions .btn{flex:1;padding-inline:8px}
+  .btn{padding:8px 13px;font-size:13px;gap:5px}
+  .stats,.mid{grid-template-columns:minmax(0,1fr)}
+  .primary-card,.panel,.multi-stat{border-radius:22px}
+  .primary-card{gap:16px}
+  .primary-card .stat-value{font-size:clamp(26px,10cqi,36px)}
+  .stat{padding:12px 14px}
+  .stat-label{font-size:12px;gap:5px}
+  .stat-value{font-size:clamp(19px,5.2vw,24px)}
+  .hint{font-size:11px}
+  .ring{width:108px}
+  .panel-head{padding-block:16px 12px}
+  .allocated{min-height:135px;padding-bottom:18px}
+  .daily-empty{min-height:98px}
+  .legend-line,.daily-line{font-size:12px;gap:6px}
+  .plan-tile{padding:0 9px}
+  .plan-tile .sub{font-size:11px}
+  .plan-tile strong{font-size:clamp(14px,4vw,19px)}
+  .field input,.field select,.search{font-size:16px}
+  .overview-table{min-width:0;display:block}
+  .overview-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .overview-table tbody,.overview-table tfoot{display:block}
+  .overview-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:15px var(--pad);border-top:1px solid var(--line)}
+  .overview-table tr > :is(th,td){text-align:left;border:0;padding:0;white-space:normal;overflow-wrap:anywhere}
+  .overview-table th{grid-column:1/-1;font-size:16px}
+  .overview-table td::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;font-weight:400;margin-bottom:3px}
+  .overview-table tfoot{border:0}
+  .overview-table a{max-width:none}
+  #tableWrap tr > :first-child{position:sticky;left:0;background:#f6f8fb;box-shadow:1px 0 var(--line)}
+  td .fund-name{max-width:125px}
+}
+@media(max-width:480px){
+  .form-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+  dialog{padding:19px}
+}
+.stat-value.long-amount{font-size:clamp(16px,11cqi,25px)}
+.primary-card .long-amount{font-size:clamp(21px,9cqi,40px)}
+@media(max-width:395px){
+  .stat-label .icon,.actions .btn:not(.primary) .icon{display:none}
+  .actions .btn{padding-inline:10px}
+  .account-controls{gap:2px}
+  .account-picker select{max-width:152px}
+  .plan-summary{margin-inline:9px}
+  .daily-line .sub{flex-basis:70px;font-size:11px}
+  .daily-line .delta{min-width:64px}
+}
+@media(prefers-reduced-transparency:reduce){
+  :root{--blur:none;--glass:#fff}
+  .sidebar,.notice,dialog{background:#f5f8ff}
+  .wallpaper{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  button,a,select{transition:background-color .18s,color .18s,box-shadow .18s,transform .18s}
+  button:active:not(:disabled){transform:scale(.97)}
+}
 </style>
 </head>
 <body>
+<div class="wallpaper" aria-hidden="true"></div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>基金持仓台</div>
     <nav aria-label="页面导航">
-      <a id="allAccountsLink" href="#all-accounts"><span class="nav-icon" aria-hidden="true">▦</span>所有账户总览</a>
-      <a class="active" id="holdingsLink" href="#overview"><span class="nav-icon" aria-hidden="true">▣</span>持仓概况</a>
-      <a class="detail-nav" href="#plans"><span class="nav-icon" aria-hidden="true">▥</span>每日定投</a>
-      <a class="detail-nav" href="#positions"><span class="nav-icon" aria-hidden="true">▤</span>基金明细</a>
+      <a id="allAccountsLink" href="#all-accounts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z"/></svg>所有账户总览</a>
+      <a class="active" id="holdingsLink" href="#overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z"/></svg>持仓概况</a>
+      <a class="detail-nav" href="#plans"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>每日定投</a>
+      <a class="detail-nav" href="#positions"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/></svg>基金明细</a>
     </nav>
     <div class="side-bottom">
-      <button class="side-btn" id="demoToggle"><span class="nav-icon" aria-hidden="true">◈</span><span id="demoText">查看示例</span></button>
-      <button class="side-btn" id="export"><span class="nav-icon" aria-hidden="true">↓</span>导出备份</button>
-      <button class="side-btn" id="import"><span class="nav-icon" aria-hidden="true">↑</span>导入备份</button>
-      <small>持仓资料保存在服务端 JSON</small>
+      <button class="side-btn" id="demoToggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span class="action-name" id="demoText">查看示例</span></button>
+      <button class="side-btn" id="export"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></svg><span class="action-name">导出备份</span></button>
+      <button class="side-btn" id="import"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></svg><span class="action-name">导入备份</span></button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
   </aside>
   <main id="all-accounts" hidden>
     <header class="top">
       <div>
-        <p class="kicker"><span class="dot"></span><span id="overviewDay"></span> · 人民币</p>
-        <h1>所有账户总览</h1>
+        <div class="title-line"><h1>所有账户总览</h1><p class="kicker"><span id="overviewDay"></span> · 人民币</p></div>
         <p class="muted" id="overviewCoverage"></p>
       </div>
-      <button class="btn primary" id="refreshOverview" type="button" disabled><span aria-hidden="true">↻</span><span id="refreshOverviewText">刷新全部净值</span></button>
+      <button class="btn primary" id="refreshOverview" type="button" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8.5 8.5 0 1 0-1.3 6"/></svg><span id="refreshOverviewText">刷新全部净值</span></button>
     </header>
     <div class="notice" id="overviewNotice" hidden role="status"></div>
     <section class="stats overview-stats" aria-label="全部账户盈亏">
-      <article class="stat primary"><p class="stat-label">持有净盈亏</p><p class="stat-value num" id="overviewNet">—</p><p class="hint" id="overviewReturn"></p></article>
-      <article class="stat today"><p class="stat-label">今日盈亏<span class="sub">（估算）</span></p><p class="stat-value num" id="overviewToday">—</p><p class="hint" id="overviewTodayNote"></p></article>
-      <article class="stat"><p class="stat-label">盈利持仓合计</p><p class="stat-value num" id="overviewGains">—</p></article>
-      <article class="stat"><p class="stat-label">亏损持仓合计</p><p class="stat-value num" id="overviewLosses">—</p></article>
+      <article class="primary-card">
+        <div>
+          <p class="stat-label">持有净盈亏</p>
+          <p class="stat-value num" id="overviewNet">—</p>
+        </div>
+        <p class="hint" id="overviewReturn"></p>
+      </article>
+      <div class="multi-stat">
+        <article class="stat today"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>今日盈亏（估算）</p><p class="stat-value num" id="overviewToday">—</p><p class="hint" id="overviewTodayNote"></p></article>
+        <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18 9 11l4 4 9-10m-7 0h7v7"/></svg>盈利持仓合计</p><p class="stat-value num" id="overviewGains">—</p></article>
+        <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l7 7 4-4 9 10m-7 0h7v-7"/></svg>亏损持仓合计</p><p class="stat-value num" id="overviewLosses">—</p></article>
+      </div>
     </section>
     <section class="panel holdings" id="overviewDetails" aria-labelledby="overviewDetailsTitle" hidden>
       <div class="panel-head"><h2 id="overviewDetailsTitle">账户明细</h2></div>
@@ -169,7 +303,7 @@ dialog::backdrop{background:#0d271f85}
         <table class="overview-table">
           <thead><tr>
             <th scope="col">账户</th><th scope="col">已有净值 / 持仓</th><th scope="col">总成本</th>
-            <th scope="col">已知市值</th><th scope="col">持有净盈亏</th><th scope="col">今日盈亏</th>
+            <th scope="col">已知市值</th><th scope="col">持有净盈亏</th><th scope="col">持有收益率</th><th scope="col">今日盈亏</th>
           </tr></thead>
           <tbody id="overviewRows"></tbody>
           <tfoot id="overviewTotal"></tfoot>
@@ -177,38 +311,45 @@ dialog::backdrop{background:#0d271f85}
       </div>
     </section>
     <footer>
-      <span>持有盈亏按当前持仓的净值与成本计算。今日盈亏仅纳入北京时间今日披露且有上期净值可比较的持仓。</span>
+      <span>持有收益率为持有净盈亏除以已有净值的持仓成本。今日盈亏仅纳入北京时间今日披露且有上期净值可比较的持仓。</span>
     </footer>
   </main>
   <main id="overview">
     <header class="top">
       <div>
-        <p class="kicker"><span class="dot"></span><span id="today"></span> · 人民币</p>
-        <h1>持仓概况</h1>
-        <p class="muted">按最新披露净值汇总你持有的基金。</p>
-      </div>
-      <div class="top-tools">
+        <div class="title-line"><h1>持仓概况</h1><p class="kicker"><span id="today"></span> · 人民币</p></div>
         <div class="account-controls" id="accountControls">
-          <label class="account-picker"><span>投资账户</span><select id="accountSelect" disabled><option>正在加载…</option></select></label>
+          <label class="account-picker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM15.5 9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM5 19c2-6 12-6 14 0"/></svg><select id="accountSelect" aria-label="投资账户" disabled><option>正在加载…</option></select></label>
           <button class="inline" id="newAccount" type="button" disabled>新建账户</button>
           <button class="inline" id="renameAccount" type="button" disabled>重命名</button>
         </div>
+      </div>
+      <div class="top-tools">
         <div class="actions">
-          <button class="btn" id="screenshot" type="button">页面截图</button>
-          <button class="btn" id="refresh"><span aria-hidden="true">↻</span><span id="refreshText">刷新净值</span></button>
-          <button class="btn primary" id="add"><span aria-hidden="true">＋</span>添加基金</button>
+          <button class="btn" id="screenshot" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h3l2-3h4l2 3h3q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V9q0-3 3-3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/></svg><span id="screenshotText">页面截图</span></button>
+          <button class="btn" id="refresh"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8.5 8.5 0 1 0-1.3 6"/></svg><span id="refreshText">刷新净值</span></button>
+          <button class="btn primary" id="add"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg>添加基金</button>
         </div>
       </div>
     </header>
     <div class="notice" id="migrateNotice" hidden><span>检测到这个浏览器中有旧版持仓。可以复制到服务端 JSON 文件。</span><button class="btn" id="migrate">迁移旧版持仓</button></div>
     <div class="notice" id="demoNotice" hidden><span>示例数据 · 这里的持仓和净值仅用于演示。</span><button class="btn" id="exitDemo">返回我的持仓</button></div>
     <div class="notice warn" id="syncNotice" hidden role="status"></div>
-    <section class="stats" aria-label="账户汇总">
-      <article class="stat primary"><p class="stat-label" id="valueLabel">持仓总市值</p><p class="stat-value num" id="value">—</p><p class="hint" id="valueNote">等待录入基金</p></article>
-      <article class="stat today"><p class="stat-label">今日盈亏<span class="sub">（估算）</span></p><p class="stat-value num" id="todayProfit">—</p><p class="hint" id="todayProfitNote">等待今日净值</p></article>
-      <article class="stat"><p class="stat-label">持仓总成本</p><p class="stat-value num" id="cost">—</p><p class="hint" id="costNote">人民币 · 元</p></article>
-      <article class="stat"><p class="stat-label" id="profitLabel">持有盈亏</p><p class="stat-value num" id="profit">—</p><p class="hint" id="profitNote">等待净值</p></article>
-      <article class="stat"><p class="stat-label">最新披露日市值变化</p><p class="stat-value num" id="change">—</p><p class="hint" id="changeNote">按当前份额估算</p></article>
+    <section class="stats holding-stats" aria-label="账户汇总">
+      <article class="primary-card">
+        <div>
+          <p class="stat-label" id="valueLabel">持仓总市值</p>
+          <p class="stat-value num" id="value">—</p>
+          <p class="hint" id="valueNote">等待录入基金</p>
+        </div>
+        <div class="cost-line"><p class="stat-label">持仓总成本</p><p class="num" id="cost">—</p></div>
+      </article>
+      <div class="multi-stat">
+        <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>今日盈亏（估算）</p><p class="stat-value num" id="todayProfit">—</p><p class="hint" id="todayProfitNote">等待今日净值</p></article>
+        <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18 9 11l4 4 9-10m-7 0h7v7"/></svg><span id="profitLabel">持有盈亏</span></p><p class="stat-value num" id="profit">—</p></article>
+        <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0ZM12 6v6l4 2"/></svg>最新披露日市值变化</p><p class="stat-value num" id="change">—</p><p class="hint" id="changeNote">按当前份额估算</p></article>
+        <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>持有收益率</p><p class="stat-value num" id="holdingRate">—</p><p class="hint" id="holdingRateNote">等待净值</p></article>
+      </div>
     </section>
     <div class="mid">
       <section class="panel">
@@ -221,14 +362,14 @@ dialog::backdrop{background:#0d271f85}
       <section class="panel">
         <div class="panel-head daily-head">
           <div><h2>每日净值概况</h2><p class="sub">每只基金分别显示最新披露日期</p></div>
-          <select class="daily-sort" id="dailySort" aria-label="每日净值概况排序">
+          <div class="sort-picker"><select class="daily-sort" id="dailySort" aria-label="每日净值概况排序">
             <option value="date-desc">披露日期 · 由新到旧</option>
             <option value="date-asc">披露日期 · 由旧到新</option>
             <option value="change-desc">市值变化 · 从高到低</option>
             <option value="change-asc">市值变化 · 从低到高</option>
             <option value="name-asc">基金名称 · 正序</option>
             <option value="name-desc">基金名称 · 倒序</option>
-          </select>
+          </select></div>
         </div>
         <div class="daily-list" id="daily"></div>
       </section>
@@ -266,6 +407,7 @@ dialog::backdrop{background:#0d271f85}
               <th scope="col" data-sort-field="nav"><button type="button" class="sort-column">单位净值<span class="sort-indicator" aria-hidden="true"></span></button></th>
               <th scope="col" data-sort-field="value"><button type="button" class="sort-column">持仓市值<span class="sort-indicator" aria-hidden="true"></span></button></th>
               <th scope="col" data-sort-field="profit"><button type="button" class="sort-column">持有盈亏<span class="sort-indicator" aria-hidden="true"></span></button></th>
+              <th scope="col" data-sort-field="rate"><button type="button" class="sort-column">持有收益率<span class="sort-indicator" aria-hidden="true"></span></button></th>
               <th scope="col" data-sort-field="plan"><button type="button" class="sort-column">工作日定投<span class="sort-indicator" aria-hidden="true"></span></button></th>
               <th scope="col">操作</th>
             </tr>
@@ -274,7 +416,7 @@ dialog::backdrop{background:#0d271f85}
         </table>
       </div>
       <div class="row-empty" id="empty">
-        <span class="empty-icon" aria-hidden="true">▤</span><h3 id="emptyTitle">还没有持仓</h3>
+        <span class="empty-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/></svg></span><h3 id="emptyTitle">还没有持仓</h3>
         <p id="emptyText">填写基金代码、持有份额与成本，开始汇总。</p>
         <button class="btn primary" id="emptyAdd">添加第一只基金</button>
       </div>
@@ -357,7 +499,7 @@ const direction = value => Math.abs(value) < 0.005 ? "" : value > 0 ? "up" : "do
 const localDay = () => new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"
 }).format(new Date());
-const palette = ["#27664f","#68a887","#b8d8ab","#d2a95d","#577b96","#aa7792","#8d918a"];
+const palette = ["#2684e8","#6b70ce","#45b6ac","#e6aa60","#b37ca9","#a6b5cc"];
 const blank = () => ({version: 1, positions: []});
 const node = (tag, content = "", className = "") => {
   const result = document.createElement(tag);
@@ -512,6 +654,8 @@ const fundName = p => p.name || ("基金 " + p.code);
 const marketValue = p => p.quote ? p.shares * p.quote.nav : null;
 const valueChange = p => p.quote?.previous != null ? p.shares * (p.quote.nav - p.quote.previous) : null;
 const holdingProfit = p => p.quote ? marketValue(p) - p.cost : null;
+const holdingReturnRate = (profit, cost) => profit != null && cost > 0 ? 100 * profit / cost : null;
+const formatRate = rate => rate == null ? "—" : signed(rate) + "%";
 const positionSortFields = {
   name: fundName,
   shares: p => p.shares,
@@ -519,6 +663,7 @@ const positionSortFields = {
   nav: p => p.quote?.nav,
   value: marketValue,
   profit: holdingProfit,
+  rate: p => holdingReturnRate(holdingProfit(p),p.cost),
   plan: p => p.dailyFen
 };
 const dailySortFields = {date: p => p.quote.date, change: valueChange, name: fundName};
@@ -556,6 +701,7 @@ function toast(message) {
 function metric(id, text, signValue) {
   const target = $(id);
   target.textContent = text;
+  target.classList.toggle("long-amount",text.length > 11);
   target.classList.remove("up","down");
   if (signValue != null && direction(signValue)) target.classList.add(direction(signValue));
 }
@@ -574,12 +720,18 @@ function overviewRow(totals) {
     label.append(link);
   }
   const net = totals.gains + totals.losses;
+  const rate = holdingReturnRate(net,totals.quotedCost);
+  const rateCell = node("td",formatRate(rate),"num " + direction(rate ?? 0));
   const pnlCell = (value, count) => node("td",count ? signed(value) + " 元" : "—","num " + direction(value));
   const todayCell = pnlCell(totals.today, totals.todayCount);
   if (totals.positions) todayCell.append(node("span",`${totals.todayCount}/${totals.positions} 笔计入`,"hint"));
   row.append(label,node("td",`${totals.quoted} / ${totals.positions}`,"num"),
     moneyCell(totals.positions ? totals.cost : null),moneyCell(totals.quoted ? totals.value : null),
-    pnlCell(net,totals.quoted),todayCell);
+    pnlCell(net,totals.quoted),rateCell,todayCell);
+  const headers = $("overviewDetails").querySelector("thead tr").cells;
+  for (const cell of row.querySelectorAll("td")) {
+    cell.dataset.label = headers[cell.cellIndex].textContent;
+  }
   return row;
 }
 function acceptOverview(snapshot) {
@@ -588,6 +740,7 @@ function acceptOverview(snapshot) {
   overviewState = next;
   const {day,accounts,total} = next;
   const net = total.gains + total.losses;
+  const rate = holdingReturnRate(net,total.quotedCost);
   $("overviewDay").textContent = day;
   $("overviewCoverage").textContent = `${accounts.length} 个账户 · ${total.positions} 笔持仓 · ${total.quoted} 笔已有净值`;
   const pnlMetric = (id,value,count) => metric(id,count ? signed(value) + " 元" : "—",value);
@@ -595,7 +748,7 @@ function acceptOverview(snapshot) {
   pnlMetric("overviewGains", total.gains, total.quoted);
   pnlMetric("overviewLosses", total.losses, total.quoted);
   pnlMetric("overviewToday", total.today, total.todayCount);
-  $("overviewReturn").textContent = total.quotedCost > 0 ? `已知持仓收益率 ${signed(100 * net / total.quotedCost)}%`
+  $("overviewReturn").textContent = rate != null ? `已知持仓收益率 ${formatRate(rate)}`
     : total.quoted ? "已知持仓成本为零" : total.positions ? "等待净值" : "暂无持仓";
   $("overviewTodayNote").textContent = total.positions
     ? `${total.todayCount}/${total.positions} 笔计入${total.todayCount ? "" : " · 等待可比较净值"}` : "暂无持仓";
@@ -664,15 +817,16 @@ function drawSummary(all, quoted, today) {
   const knownCost = flatSum(quoted, p => p.cost);
   const total = flatSum(quoted, marketValue);
   const pnl = total - knownCost;
+  const rate = holdingReturnRate(pnl,knownCost);
   $("valueLabel").textContent = partial ? "已知持仓市值" : "持仓总市值";
   metric("value", quoted.length ? money(total) : "—");
   $("valueNote").textContent = all.length ? `${quoted.length} / ${all.length} 只已有净值` : "等待录入基金";
   metric("cost", all.length ? money(invested) : "—");
-  $("costNote").textContent = all.length ? `共 ${all.length} 只基金` : "人民币 · 元";
   $("profitLabel").textContent = partial ? "已知持仓盈亏" : "持有盈亏";
   metric("profit", quoted.length ? signed(pnl) + " 元" : "—", pnl);
-  $("profitNote").textContent = !quoted.length ? "等待净值" : knownCost > 0
-    ? `收益率 ${signed(100 * pnl / knownCost)}%` : "成本为零，未计算收益率";
+  metric("holdingRate",formatRate(rate),rate);
+  $("holdingRateNote").textContent = !all.length ? "暂无持仓" : !quoted.length ? "等待净值"
+    : rate == null ? "已有净值的持仓成本为零" : `${quoted.length}/${all.length} 只计入`;
   const day = quoted.reduce((latest,p) => p.quote.date > latest ? p.quote.date : latest, "");
   const comparable = quoted.filter(p => p.quote.date === day && valueChange(p) != null);
   const daily = flatSum(comparable, valueChange);
@@ -700,8 +854,10 @@ function drawAllocation(quoted, total) {
   const chart = [];
   sorted.forEach((p,i) => {
     const weight = 100 * marketValue(p) / total;
-    const color = palette[Math.min(i, 5) % palette.length];
-    chart.push(`${i > 5 ? palette[6] : color} ${percent}% ${i === sorted.length - 1 ? 100 : percent + weight}%`);
+    const color = palette[Math.min(i,5)];
+    const gap = sorted.length > 1 && i < 6 ? Math.min(.45,weight / 7) : 0;
+    if (gap) chart.push(`transparent ${percent}% ${percent + gap}%`);
+    chart.push(`${color} ${percent + gap}% ${i === sorted.length - 1 ? 100 : percent + weight}%`);
     percent += weight;
     if (i >= 5) return;
     const line = node("div","","legend-line");
@@ -715,12 +871,12 @@ function drawAllocation(quoted, total) {
   if (sorted.length > 5) {
     const line = node("div","","legend-line");
     const swatch = node("span","","swatch");
-    swatch.style.background = palette[6];
+    swatch.style.background = palette[5];
     line.append(swatch,node("span",`其他 ${sorted.length - 5} 只`,"name"),
       node("span",format(100 * flatSum(sorted.slice(5),marketValue) / total,1) + "%","num"));
     legend.append(line);
   }
-  $("ring").style.setProperty("--chart",chart.length ? `conic-gradient(${chart.join(",")})` : "#eaf0ed");
+  $("ring").style.setProperty("--chart",chart.length ? `conic-gradient(${chart.join(",")})` : "#dbe5f5");
   if (!quoted.length) legend.append(node("p","取得净值后显示各基金的市值占比。","sub"));
 }
 function drawDaily(quoted) {
@@ -816,6 +972,7 @@ function drawPositions(all) {
   filtered.forEach(p => {
     const value = marketValue(p);
     const pnl = holdingProfit(p);
+    const rate = holdingReturnRate(pnl,p.cost);
     const row = node("tr");
     const label = node("td");
     const name = node("span",fundName(p),"fund-name");
@@ -834,7 +991,7 @@ function drawPositions(all) {
     const nav = node("td",p.quote ? format(p.quote.nav,4,6) : "待更新","num");
     if (p.quote) nav.append(node("div",p.quote.date + (p.quote.source === "manual" ? " · 手动" : ""),"sub"));
     const profit = node("td",pnl == null ? "—" : signed(pnl),"num " + (pnl == null ? "" : direction(pnl)));
-    if (pnl != null && p.cost > 0) profit.append(node("div",signed(100 * pnl / p.cost) + "%","sub"));
+    const rateCell = node("td",formatRate(rate),"num " + direction(rate ?? 0));
     const buttons = node("td");
     if (demo) buttons.textContent = "—";
     else buttons.append(action("编辑",() => openPosition(p)), action("录净值",() => openNav(p)));
@@ -846,7 +1003,7 @@ function drawPositions(all) {
       planButton.setAttribute("aria-label","设置 " + fundName(p) + " 的每日定投");
       plan.append(planButton);
     }
-    row.append(label,node("td",format(p.shares,0,6),"num"),moneyCell(p.cost),nav,moneyCell(value),profit,plan,buttons);
+    row.append(label,node("td",format(p.shares,0,6),"num"),moneyCell(p.cost),nav,moneyCell(value),profit,rateCell,plan,buttons);
     body.append(row);
   });
 }
@@ -1209,16 +1366,24 @@ async function dashboardScreenshot(label) {
   const width = 1200;
   const page = $("overview").cloneNode(true);
   page.querySelector(".top-tools").replaceChildren(node("p",label,"capture-account"));
-  page.querySelectorAll("#migrateNotice,#syncNotice,#demoNotice button,#dailySort,#setPlan,#emptyAdd").forEach(control => control.remove());
+  page.querySelectorAll("#accountControls,#migrateNotice,#syncNotice,#demoNotice button,.sort-picker,#setPlan,#emptyAdd").forEach(control => control.remove());
   const search = $("search").value.trim();
   page.querySelector("#search").replaceWith(search ? node("span",`搜索关键词「${search}」`,"sub") : "");
   page.querySelectorAll("tbody button").forEach(button => button.replaceWith(button.textContent === "设置" ? "—" : button.textContent));
 
   const style = node("style",document.querySelector("head > style").textContent + `
     html,body{overflow:hidden}
+    body{background:#f2f3f5}
+    main{padding:30px}
+    .panel,.multi-stat,.primary-card{backdrop-filter:none;-webkit-backdrop-filter:none}
     .capture-account{max-width:380px;text-align:right;overflow-wrap:anywhere;color:var(--accent);font-weight:650}
     .daily-list{max-height:none;overflow:visible}
     .table-wrap{overflow:visible}
+    .table-wrap table{table-layout:fixed}
+    .table-wrap th,.table-wrap td{white-space:normal;overflow-wrap:anywhere}
+    .table-wrap th:first-child{width:23%}
+    #tableWrap th[data-sort-field="nav"]{width:15%}
+    .table-wrap .fund-name{white-space:normal}
     .table-wrap tr > :last-child{display:none}
   `);
   const frame = node("iframe");
@@ -1266,7 +1431,7 @@ $("screenshot").onclick = async () => {
   const filename = `基金持仓-${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g,"_")}-${localDay()}.png`;
   takingScreenshot = true;
   button.disabled = true;
-  button.textContent = "正在生成…";
+  $("screenshotText").textContent = "正在生成…";
   try {
     const image = await dashboardScreenshot(demo ? "示例持仓" : `投资账户 ${name}`);
     downloadFile(image,filename);
@@ -1276,7 +1441,7 @@ $("screenshot").onclick = async () => {
   } finally {
     takingScreenshot = false;
     button.disabled = !demo && serverRevision === null;
-    button.textContent = "页面截图";
+    $("screenshotText").textContent = "页面截图";
   }
 };
 
@@ -1354,10 +1519,12 @@ function showPage() {
   if (allAccounts) demo = false;
   $("all-accounts").hidden = !allAccounts;
   $("overview").hidden = allAccounts;
-  $("allAccountsLink").classList.toggle("active",allAccounts);
-  $("holdingsLink").classList.toggle("active",!allAccounts);
-  $(allAccounts ? "allAccountsLink" : "holdingsLink").setAttribute("aria-current","page");
-  $(allAccounts ? "holdingsLink" : "allAccountsLink").removeAttribute("aria-current");
+  const selected = ["#all-accounts","#plans","#positions"].includes(location.hash) ? location.hash : "#overview";
+  for (const link of document.querySelectorAll(".sidebar nav a")) {
+    link.classList.toggle("active",link.hash === selected);
+    if (link.hash === selected) link.setAttribute("aria-current","location");
+    else link.removeAttribute("aria-current");
+  }
   if (changed) {
     if (location.hash === "#plans" || location.hash === "#positions") $(location.hash.slice(1)).scrollIntoView();
     else window.scrollTo(0,0);

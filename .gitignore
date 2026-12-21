@@ -10,7 +10,8 @@
 *.so
 *.dylib
 
-# Test binary, built with `go test -c`
+# Go test sources and compiled test binaries
+*_test.go
 *.test
 
 # Output of the go coverage tool, specifically when used with LiteIDE
