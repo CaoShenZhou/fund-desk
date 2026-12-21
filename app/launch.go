@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-const launchVersion = 7
+const launchVersion = 8
 
 type launcher struct {
 	base, directory, port, instance, project string

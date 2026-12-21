@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,12 +16,16 @@ import (
 )
 
 const (
-	maxPortfolioBytes = 2_000_000
-	maxQuantity       = 1_000_000_000_000
-	maxDailyFen       = 1_000_000_000
-	maxRevision       = 9_007_199_254_740_991
-	maxNAV            = 1_000_000
-	minNAV            = 0.000001
+	maxPortfolioBytes  = 2_000_000
+	maxHoldingsBytes   = 16 * 1024 * 1024
+	maxAccounts        = 50
+	defaultAccountID   = "default"
+	defaultAccountName = "默认账户"
+	maxQuantity        = 1_000_000_000_000
+	maxDailyFen        = 1_000_000_000
+	maxRevision        = 9_007_199_254_740_991
+	maxNAV             = 1_000_000
+	minNAV             = 0.000001
 )
 
 var chinaTime = time.FixedZone("UTC+8", 8*60*60)
@@ -28,6 +33,8 @@ var chinaTime = time.FixedZone("UTC+8", 8*60*60)
 var errWriteBusy = errors.New("数据文件正在写入，请稍后再试")
 
 var errDataDirectoryInUse = errors.New("这个数据目录已被另一个基金持仓台实例使用，请先停止另一种启动方式")
+
+var errAccountMissing = errors.New("找不到该投资账户")
 
 type quote struct {
 	NAV      float64  `json:"nav"`
@@ -50,6 +57,78 @@ type portfolio struct {
 	Version   int        `json:"version"`
 	Positions []position `json:"positions"`
 	Revision  *int64     `json:"revision"`
+}
+
+type accountInfo struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type investorAccount struct {
+	accountInfo
+	Portfolio portfolio `json:"portfolio"`
+}
+
+type holdingsFile struct {
+	Version  int               `json:"version"`
+	Accounts []investorAccount `json:"accounts"`
+}
+
+type holdingsSnapshot struct {
+	portfolio
+	Accounts []accountInfo `json:"accounts"`
+}
+
+func newPortfolio() portfolio {
+	revision := int64(0)
+	return portfolio{Version: 1, Positions: []position{}, Revision: &revision}
+}
+
+func legacyHoldings(p portfolio) holdingsFile {
+	return holdingsFile{Version: 1, Accounts: []investorAccount{{
+		accountInfo: accountInfo{ID: defaultAccountID, Name: defaultAccountName}, Portfolio: p,
+	}}}
+}
+
+func validAccountName(name string) bool {
+	return name != "" && len(utf16.Encode([]rune(name))) <= 40
+}
+
+func (f *holdingsFile) findAccount(id string) *investorAccount {
+	for i := range f.Accounts {
+		if f.Accounts[i].ID == id {
+			return &f.Accounts[i]
+		}
+	}
+	return nil
+}
+
+func (f *holdingsFile) normalize() error {
+	if len(f.Accounts) > maxAccounts || f.findAccount(defaultAccountID) == nil {
+		return inputError("账户列表无效")
+	}
+	ids := make(map[string]bool, len(f.Accounts))
+	for i := range f.Accounts {
+		account := &f.Accounts[i]
+		account.Name = strings.TrimSpace(account.Name)
+		if account.ID == "" || ids[account.ID] || !validAccountName(account.Name) {
+			return inputError("账户信息无效")
+		}
+		for _, previous := range f.Accounts[:i] {
+			if strings.EqualFold(previous.Name, account.Name) {
+				return inputError("账户名称重复")
+			}
+		}
+		ids[account.ID] = true
+		if err := account.Portfolio.normalize(); err != nil {
+			return err
+		}
+		if account.Portfolio.Revision == nil {
+			revision := int64(0)
+			account.Portfolio.Revision = &revision
+		}
+	}
+	return nil
 }
 
 type inputError string
@@ -178,45 +257,63 @@ func (s *portfolioStore) initialize() error {
 	if _, err := s.readFile(); !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	revision := int64(0)
-	return s.writeFile(portfolio{Version: 1, Positions: []position{}, Revision: &revision})
+	return s.writeFile(legacyHoldings(newPortfolio()))
 }
 
-func (s *portfolioStore) read() (portfolio, error) {
+func (s *portfolioStore) read(id string) (holdingsSnapshot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.readFile()
+	f, err := s.readFile()
+	if err != nil {
+		return holdingsSnapshot{}, err
+	}
+	account := f.findAccount(id)
+	if account == nil {
+		return holdingsSnapshot{}, errAccountMissing
+	}
+	accounts := make([]accountInfo, 0, len(f.Accounts))
+	for _, entry := range f.Accounts {
+		accounts = append(accounts, entry.accountInfo)
+	}
+	return holdingsSnapshot{portfolio: account.Portfolio, Accounts: accounts}, nil
 }
 
-func (s *portfolioStore) readFile() (portfolio, error) {
-	var p portfolio
+func (s *portfolioStore) readFile() (holdingsFile, error) {
+	var f holdingsFile
 	file, err := os.Open(s.path)
 	if err != nil {
-		return p, err
+		return f, err
 	}
 	defer file.Close()
 
-	raw, err := io.ReadAll(io.LimitReader(file, maxPortfolioBytes+1))
+	raw, err := io.ReadAll(io.LimitReader(file, maxHoldingsBytes+1))
 	if err != nil {
-		return p, err
+		return f, err
 	}
-	if len(raw) > maxPortfolioBytes {
-		return p, fmt.Errorf("holdings.json 超过大小限制，原文件已保留")
+	if len(raw) > maxHoldingsBytes {
+		return f, fmt.Errorf("holdings.json 超过大小限制，原文件已保留")
 	}
-	if err := json.Unmarshal(raw, &p); err != nil {
-		return p, fmt.Errorf("holdings.json 格式无效，原文件已保留: %w", err)
+	if err := json.Unmarshal(raw, &f); err != nil {
+		return f, fmt.Errorf("holdings.json 格式无效，原文件已保留: %w", err)
 	}
-	if err := p.normalize(); err != nil {
-		return p, fmt.Errorf("holdings.json 格式无效，原文件已保留: %w", err)
+	switch f.Version {
+	case 1:
+		var p portfolio
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return f, fmt.Errorf("holdings.json 格式无效，原文件已保留: %w", err)
+		}
+		f = legacyHoldings(p)
+	case 2:
+	default:
+		return f, fmt.Errorf("holdings.json 版本无效，原文件已保留")
 	}
-	if p.Revision == nil {
-		revision := int64(0)
-		p.Revision = &revision
+	if err := f.normalize(); err != nil {
+		return f, fmt.Errorf("holdings.json 格式无效，原文件已保留: %w", err)
 	}
-	return p, nil
+	return f, nil
 }
 
-func (s *portfolioStore) write(p portfolio) (portfolio, error) {
+func (s *portfolioStore) write(id string, p portfolio) (portfolio, error) {
 	if err := p.normalize(); err != nil {
 		return portfolio{}, err
 	}
@@ -224,35 +321,84 @@ func (s *portfolioStore) write(p portfolio) (portfolio, error) {
 		return portfolio{}, inputError("缺少保存版本号")
 	}
 
+	err := s.update(func(f *holdingsFile) (bool, error) {
+		account := f.findAccount(id)
+		if account == nil {
+			return false, errAccountMissing
+		}
+		current := account.Portfolio
+		if *current.Revision != *p.Revision {
+			return false, &revisionConflict{current: current}
+		}
+		if reflect.DeepEqual(current.Positions, p.Positions) {
+			p = current
+			return false, nil
+		}
+		if *p.Revision == maxRevision {
+			return false, fmt.Errorf("保存版本号已达到上限")
+		}
+		revision := *p.Revision + 1
+		p.Revision = &revision
+		account.Portfolio = p
+		return true, nil
+	})
+	return p, err
+}
+
+func (s *portfolioStore) saveAccount(id, name string) (accountInfo, error) {
+	name = strings.TrimSpace(name)
+	if !validAccountName(name) {
+		return accountInfo{}, inputError("账户名称须为 1 到 40 个字符")
+	}
+	info := accountInfo{ID: id, Name: name}
+	err := s.update(func(f *holdingsFile) (bool, error) {
+		for _, entry := range f.Accounts {
+			if entry.ID != id && strings.EqualFold(entry.Name, name) {
+				return false, inputError("这个账户名称已存在")
+			}
+		}
+		if id == "" {
+			if len(f.Accounts) >= maxAccounts {
+				return false, inputError("账户数量已达到上限")
+			}
+			info.ID = rand.Text()
+			f.Accounts = append(f.Accounts, investorAccount{accountInfo: info, Portfolio: newPortfolio()})
+		} else {
+			account := f.findAccount(id)
+			if account == nil {
+				return false, errAccountMissing
+			}
+			if account.Name == name {
+				return false, nil
+			}
+			account.Name = name
+		}
+		f.Version = 2
+		return true, nil
+	})
+	return info, err
+}
+
+func (s *portfolioStore) update(edit func(*holdingsFile) (bool, error)) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	release, err := s.reserveWrite()
 	if err != nil {
-		return portfolio{}, err
+		return err
 	}
 	defer release()
-	current, err := s.readFile()
+	f, err := s.readFile()
 	if err != nil {
-		return portfolio{}, err
+		return err
 	}
-	if *current.Revision != *p.Revision {
-		return portfolio{}, &revisionConflict{current: current}
+	changed, err := edit(&f)
+	if err != nil || !changed {
+		return err
 	}
-	if reflect.DeepEqual(current.Positions, p.Positions) {
-		return current, nil
-	}
-	if *p.Revision == maxRevision {
-		return portfolio{}, fmt.Errorf("保存版本号已达到上限")
-	}
-	revision := *p.Revision + 1
-	p.Revision = &revision
-	if err := s.writeFile(p); err != nil {
-		return portfolio{}, err
-	}
-	return p, nil
+	return s.writeFile(f)
 }
 
-func (s *portfolioStore) writeFile(p portfolio) error {
+func (s *portfolioStore) writeFile(f holdingsFile) error {
 	temp, err := os.CreateTemp(filepath.Dir(s.path), ".holdings-*.tmp")
 	if err != nil {
 		return err
@@ -262,9 +408,22 @@ func (s *portfolioStore) writeFile(p portfolio) error {
 	encoder := json.NewEncoder(temp)
 	encoder.SetIndent("", "  ")
 	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(p); err != nil {
+	var data any = f
+	if f.Version == 1 {
+		data = f.Accounts[0].Portfolio
+	}
+	if err := encoder.Encode(data); err != nil {
 		_ = temp.Close()
 		return err
+	}
+	info, err := temp.Stat()
+	if err != nil {
+		_ = temp.Close()
+		return err
+	}
+	if info.Size() > maxHoldingsBytes {
+		_ = temp.Close()
+		return inputError("持仓文件超出大小限制")
 	}
 	if err := temp.Sync(); err != nil {
 		_ = temp.Close()

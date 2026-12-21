@@ -28,6 +28,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .side-bottom small{margin:9px 12px 0;color:#b5cfc3}
 main{min-width:0;width:100%;max-width:1600px;margin:auto;padding:31px clamp(22px,3.2vw,52px) 32px}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:26px}
+.top-tools{display:grid;justify-items:end;gap:10px;min-width:0;max-width:100%}
+.account-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 9px;max-width:100%}
+.account-picker{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:650}
+.account-picker span{white-space:nowrap}
+.account-picker select{min-width:0;width:clamp(128px,15vw,205px);min-height:36px;padding:6px 8px;border:1px solid #bcd3c5;border-radius:8px;background:#fff;color:var(--ink);text-overflow:ellipsis}
 .kicker{font-size:12px;color:var(--accent);font-weight:650;letter-spacing:.07em;display:flex;align-items:center;gap:8px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6ab993;flex:none}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,3vw,39px);line-height:1.25;letter-spacing:-.035em;margin:6px 0 7px}h2{font-size:18px}h3{font-size:15px}
@@ -110,7 +115,7 @@ dialog::backdrop{background:#0d271f85}
 @media(max-width:1140px){.app{grid-template-columns:186px minmax(0,1fr)}.sidebar{padding-inline:16px}.stats{gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding-inline:12px}}
 @media(max-width:930px){.app{display:block}.sidebar{position:static;height:auto;padding:11px 19px;flex-direction:row;gap:15px;align-items:center;flex-wrap:wrap}.sidebar nav,.side-bottom{display:flex;margin:0;gap:3px;flex-wrap:wrap}.side-bottom{margin-left:auto}.side-bottom small{display:none}.side-btn,.sidebar nav a{padding:6px 8px;font-size:13px}main{padding-top:22px}}
 @media(max-width:660px){main{padding:19px 13px}.sidebar{padding-inline:13px;gap:6px 13px}.logo{width:31px;height:31px;padding-bottom:6px}.brand{font-size:15px}.sidebar nav{display:none}.top{align-items:flex-start;flex-direction:column;margin-bottom:18px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{min-height:104px;padding-block:13px}.stat:last-child{grid-column:1/-1}.mid{grid-template-columns:1fr;gap:10px;margin:11px 0}.panel-head{padding:12px 13px}.allocated{padding-inline:13px}.daily-list{margin-inline:13px}}
-@media(max-width:660px){.plan-summary{gap:5px;padding:0 12px 12px}.plan-tile{padding:8px 6px}.plan-tile .sub{font-size:11px}.plan-empty{padding-inline:13px}}
+@media(max-width:660px){.top-tools{justify-items:start}.account-controls{justify-content:flex-start}.plan-summary{gap:5px;padding:0 12px 12px}.plan-tile{padding:8px 6px}.plan-tile .sub{font-size:11px}.plan-empty{padding-inline:13px}}
 @media(prefers-reduced-motion:no-preference){button,a{transition:background-color .12s,color .12s}}
 </style>
 </head>
@@ -138,9 +143,16 @@ dialog::backdrop{background:#0d271f85}
         <h1>持仓概况</h1>
         <p class="muted">按最新披露净值汇总你持有的基金。</p>
       </div>
-      <div class="actions">
-        <button class="btn" id="refresh"><span aria-hidden="true">↻</span><span id="refreshText">刷新净值</span></button>
-        <button class="btn primary" id="add"><span aria-hidden="true">＋</span>添加基金</button>
+      <div class="top-tools">
+        <div class="account-controls" id="accountControls">
+          <label class="account-picker"><span>投资账户</span><select id="accountSelect" disabled><option>正在加载…</option></select></label>
+          <button class="inline" id="newAccount" type="button" disabled>新建账户</button>
+          <button class="inline" id="renameAccount" type="button" disabled>重命名</button>
+        </div>
+        <div class="actions">
+          <button class="btn" id="refresh"><span aria-hidden="true">↻</span><span id="refreshText">刷新净值</span></button>
+          <button class="btn primary" id="add"><span aria-hidden="true">＋</span>添加基金</button>
+        </div>
       </div>
     </header>
     <div class="notice" id="migrateNotice" hidden><span>检测到这个浏览器中有旧版持仓。可以复制到服务端 JSON 文件。</span><button class="btn" id="migrate">迁移旧版持仓</button></div>
@@ -228,6 +240,16 @@ dialog::backdrop{background:#0d271f85}
     </footer>
   </main>
 </div>
+<dialog id="accountDialog" aria-labelledby="accountTitle">
+  <form id="accountForm">
+    <div class="dialog-head"><h2 id="accountTitle">新建账户</h2><button type="button" aria-label="关闭" data-close="accountDialog">×</button></div>
+    <div class="form-grid">
+      <label class="field full"><span>账户名称</span><input id="accountName" maxlength="40" placeholder="例如 本人、家人昵称" required autofocus></label>
+    </div>
+    <p class="error" id="accountError" role="alert"></p>
+    <div class="form-foot"><button class="btn" type="button" data-close="accountDialog">取消</button><button class="btn primary" type="submit">保存账户</button></div>
+  </form>
+</dialog>
 <dialog id="positionDialog" aria-labelledby="positionTitle">
   <form id="positionForm">
     <div class="dialog-head"><h2 id="positionTitle">添加基金</h2><button type="button" aria-label="关闭" data-close="positionDialog">×</button></div>
@@ -277,6 +299,8 @@ dialog::backdrop{background:#0d271f85}
 const $ = id => document.getElementById(id);
 const online = location.protocol === "http:" || location.protocol === "https:";
 const storeKey = "fund-desk-v1";
+const activeAccountKey = "fund-desk-active-account";
+const defaultAccountID = "default";
 const maxDailyFen = 1e9;
 const format = (value, min = 2, max = min) => new Intl.NumberFormat("zh-CN", {
   minimumFractionDigits: min, maximumFractionDigits: max
@@ -338,12 +362,26 @@ let state = blank();
 let serverRevision = null;
 let storageError = "正在读取服务端持仓…";
 let saving = false;
-let loading = false;
+let loading = null;
+let namingAccount = false;
+let accountBeingRenamed = null;
+let accounts = [];
+let accountID = defaultAccountID;
 let legacyState = null;
 try {
+  accountID = localStorage.getItem(activeAccountKey) || defaultAccountID;
   const stored = localStorage.getItem(storeKey);
   if (stored) legacyState = cleanState(JSON.parse(stored));
 } catch { /* Backup import remains available. */ }
+
+const holdingsURL = id => "/api/holdings?account=" + encodeURIComponent(id);
+const accountName = () => accounts.find(account => account.id === accountID)?.name || "默认账户";
+function updateAccounts(entries) {
+  if (JSON.stringify(entries) === JSON.stringify(accounts)) return false;
+  accounts = entries;
+  $("accountSelect").replaceChildren(...accounts.map(account => new Option(account.name,account.id)));
+  return true;
+}
 
 function acceptSnapshot(snapshot) {
   if (!Number.isSafeInteger(snapshot?.revision) || snapshot.revision < 0) throw Error("服务端数据版本无效。");
@@ -351,38 +389,52 @@ function acceptSnapshot(snapshot) {
   serverRevision = snapshot.revision;
 }
 async function loadPortfolio() {
-  if (!online || loading || saving) return false;
-  loading = true;
+  if (!online || loading || saving || namingAccount) return false;
+  const request = {};
+  loading = request;
   const initialRevision = serverRevision;
+  const canAccept = () => loading === request && !saving && !namingAccount && initialRevision === serverRevision;
   try {
-    const response = await fetch("/api/holdings",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+    const response = await fetch(holdingsURL(accountID),{cache:"no-store",signal:AbortSignal.timeout(8000)});
     const snapshot = await response.json();
+    if (!canAccept() || document.querySelector("dialog[open]")) return false;
+    if (response.status === 404 && accountID !== defaultAccountID) {
+      switchAccount(defaultAccountID);
+      return false;
+    }
     if (!response.ok) throw Error(snapshot.error || "读取失败。");
-    if (saving || initialRevision !== serverRevision || (serverRevision !== null && document.querySelector("dialog[open]"))) return false;
-    if (snapshot.revision !== serverRevision) {
+    if (!Array.isArray(snapshot.accounts) || !snapshot.accounts.some(account => account.id === accountID)) {
+      throw Error("服务端账户列表无效。");
+    }
+    const changed = snapshot.revision !== serverRevision;
+    if (changed) {
       acceptSnapshot(snapshot);
       refreshReport = "";
-      storageError = "";
-      render();
-    } else if (storageError) {
+    }
+    const accountsChanged = updateAccounts(snapshot.accounts);
+    if (changed || accountsChanged || storageError) {
       storageError = "";
       render();
     }
     return true;
   } catch (error) {
-    if (!saving && initialRevision === serverRevision) {
+    if (canAccept()) {
       storageError = "读取持仓失败 · " + (error.message || "请检查 Docker 服务。");
       render();
     }
     return false;
-  } finally { loading = false; }
+  } finally {
+    if (loading === request) loading = null;
+  }
 }
 async function commit(next, expectedRevision = serverRevision) {
   if (serverRevision === null) throw Error("服务端数据尚未加载。");
-  if (saving) throw Error("正在保存另一项修改，请稍后重试。");
+  if (saving || namingAccount) throw Error("正在保存另一项修改，请稍后重试。");
   saving = true;
+  loading = null;
+  renderAccountControls();
   try {
-    const response = await fetch("/api/holdings",{
+    const response = await fetch(holdingsURL(accountID),{
       method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({...next,revision:expectedRevision}),signal:AbortSignal.timeout(8000)
     });
@@ -396,7 +448,10 @@ async function commit(next, expectedRevision = serverRevision) {
     if (!response.ok) throw Error(snapshot.error || "服务端保存失败。");
     acceptSnapshot(snapshot);
     storageError = "";
-  } finally { saving = false; }
+  } finally {
+    saving = false;
+    renderAccountControls();
+  }
 }
 function previousCalendarDay(day) {
   const date = new Date(day + "T00:00:00Z");
@@ -434,7 +489,7 @@ let demo = false;
 let editing = null;
 let navCode = null;
 let dialogRevision = null;
-let refreshing = false;
+let refreshing = null;
 let refreshReport = "";
 let portfolioGeneration = 0;
 let toastTimer;
@@ -643,14 +698,23 @@ function drawPositions(all) {
     body.append(row);
   });
 }
+function renderAccountControls() {
+  const controlsDisabled = saving || namingAccount;
+  $("accountControls").hidden = demo;
+  $("accountSelect").disabled = !accounts.length || controlsDisabled;
+  if (accounts.length) $("accountSelect").value = accountID;
+  $("newAccount").disabled = serverRevision === null || controlsDisabled;
+  $("renameAccount").disabled = serverRevision === null || controlsDisabled;
+}
 function render() {
   const day = localDay();
   const positions = demo ? demoPositions(day) : state.positions;
   const quoted = positions.filter(p => p.quote);
   $("today").textContent = day;
+  renderAccountControls();
   $("demoNotice").hidden = !demo;
   $("demoText").textContent = demo ? "返回我的持仓" : "查看示例";
-  $("migrateNotice").hidden = demo || serverRevision !== 0 || !!state.positions.length || !legacyState?.positions.length;
+  $("migrateNotice").hidden = demo || accountID !== defaultAccountID || serverRevision !== 0 || !!state.positions.length || !legacyState?.positions.length;
   $("syncNotice").hidden = demo || !(storageError || refreshReport);
   $("syncNotice").textContent = storageError || refreshReport;
   $("syncNotice").classList.toggle("warn",Boolean(storageError.startsWith("读取") || refreshReport.includes("未能")));
@@ -667,6 +731,80 @@ function render() {
   $("setPlan").disabled = demo || serverRevision === null;
   drawPositions(positions);
 }
+function switchAccount(id) {
+  if (id === accountID || saving || namingAccount) {
+    renderAccountControls();
+    return;
+  }
+  accountID = id;
+  try { localStorage.setItem(activeAccountKey,id); } catch { /* The selection still works in this page. */ }
+  state = blank();
+  serverRevision = null;
+  loading = null;
+  portfolioGeneration++;
+  refreshing = null;
+  lastSync = 0;
+  refreshReport = "";
+  storageError = "正在读取服务端持仓…";
+  $("search").value = "";
+  $("toast").textContent = "";
+  render();
+  loadPortfolio();
+}
+function openAccountDialog(rename) {
+  accountBeingRenamed = rename ? accountID : null;
+  $("accountTitle").textContent = rename ? "重命名账户" : "新建账户";
+  $("accountName").value = rename ? accountName() : "";
+  $("accountError").textContent = "";
+  $("accountDialog").showModal();
+  $("accountName").select();
+}
+$("accountSelect").onchange = event => switchAccount(event.target.value);
+$("newAccount").onclick = () => openAccountDialog(false);
+$("renameAccount").onclick = () => openAccountDialog(true);
+$("accountDialog").addEventListener("cancel",event => {
+  if (namingAccount) event.preventDefault();
+});
+$("accountForm").addEventListener("submit",async event => {
+  event.preventDefault();
+  const name = $("accountName").value.trim();
+  if (!name) {
+    $("accountError").textContent = "请填写账户名称。";
+    return;
+  }
+  if (namingAccount || saving) return;
+  const id = accountBeingRenamed;
+  const formControls = $("accountForm").querySelectorAll("button,input");
+  namingAccount = true;
+  loading = null;
+  renderAccountControls();
+  formControls.forEach(control => control.disabled = true);
+  let account;
+  try {
+    const response = await fetch(id ? "/api/accounts?account=" + encodeURIComponent(id) : "/api/accounts",{
+      method:id ? "PATCH" : "POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name}),signal:AbortSignal.timeout(8000)
+    });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || "无法保存账户。");
+    account = result;
+  } catch (error) {
+    $("accountError").textContent = error.message;
+    return;
+  } finally {
+    namingAccount = false;
+    formControls.forEach(control => control.disabled = false);
+    renderAccountControls();
+  }
+  $("accountDialog").close();
+  updateAccounts(id ? accounts.map(entry => entry.id === id ? account : entry) : [...accounts,account]);
+  if (id) renderAccountControls();
+  else {
+    switchAccount(account.id);
+    $("accountSelect").focus();
+  }
+  toast(id ? "账户名称已更新" : "账户已新建");
+});
 function fillPlanAmount() {
   const position = state.positions.find(p => p.code === $("planCode").value);
   $("planAmount").value = position?.dailyFen ? (position.dailyFen / 100).toFixed(2) : "";
@@ -824,19 +962,19 @@ $("clearNav").onclick = async () => {
   if (!confirm("清除这只基金的净值记录？")) return;
   try { await saveQuote(null); } catch (error) { $("navError").textContent = error.message; }
 };
-const syncQueue = new Map();
 async function sync(positions = state.positions) {
   if (!online || demo || !positions.length) return;
-  for (const p of positions) syncQueue.set(p.code,p);
+  const queue = refreshing || new Map();
+  for (const p of positions) queue.set(p.code,p);
   if (refreshing) return;
-  refreshing = true;
+  refreshing = queue;
   refreshReport = "";
   render();
   let succeeded = 0, skipped = 0;
   const failed = new Map();
-  while (syncQueue.size) {
-    const chunk = [...syncQueue.values()].slice(0,4);
-    for (const p of chunk) syncQueue.delete(p.code);
+  while (queue.size) {
+    const chunk = [...queue.values()].slice(0,4);
+    for (const p of chunk) queue.delete(p.code);
     const generation = portfolioGeneration;
     const results = await Promise.all(chunk.map(async initial => {
       failed.delete(initial.code);
@@ -853,6 +991,7 @@ async function sync(positions = state.positions) {
         }
       } finally { clearTimeout(timer); }
     }));
+    if (refreshing !== queue) return;
     if (generation !== portfolioGeneration) continue;
     const updates = new Map();
     for (const result of results) {
@@ -884,7 +1023,7 @@ async function sync(positions = state.positions) {
       }
     }
   }
-  refreshing = false;
+  refreshing = null;
   lastSync = Date.now();
   refreshReport = failed.size
     ? `${failed.size} 只基金未能刷新 · ${[...failed].slice(0,3).map(([code,msg]) => code + " " + (msg || "暂无净值")).join("；")}${failed.size > 3 ? "…" : ""}。原有净值已保留。`
@@ -900,7 +1039,7 @@ $("export").onclick = () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}));
   const download = node("a");
   download.href = url;
-  download.download = "基金持仓备份-" + localDay() + ".json";
+  download.download = "基金持仓备份-" + accountName() + "-" + localDay() + ".json";
   download.click();
   setTimeout(() => URL.revokeObjectURL(url),1500);
   toast("已生成持仓备份");
@@ -910,13 +1049,16 @@ $("importFile").onchange = async event => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
+  const generation = portfolioGeneration;
+  const revision = serverRevision;
   try {
     if (file.size > 2_000_000) throw Error("备份文件过大。");
     const next = cleanState(JSON.parse(await file.text()));
-    if (state.positions.length && !confirm(`用备份中的 ${next.positions.length} 只基金替换现有的 ${state.positions.length} 只？`)) return;
-    await commit(next);
+    if (generation !== portfolioGeneration || demo) throw Error("页面已切换，请在目标账户重新导入。");
+    if (state.positions.length && !confirm(`用备份中的 ${next.positions.length} 只基金替换「${accountName()}」的 ${state.positions.length} 只现有基金？`)) return;
+    await commit(next,revision);
     portfolioGeneration++;
-    syncQueue.clear();
+    refreshing = null;
     refreshReport = "";
     $("search").value = "";
     render();
@@ -926,7 +1068,7 @@ $("importFile").onchange = async event => {
   }
 };
 $("migrate").onclick = async () => {
-  if (serverRevision !== 0 || state.positions.length || !legacyState?.positions.length) return;
+  if (accountID !== defaultAccountID || serverRevision !== 0 || state.positions.length || !legacyState?.positions.length) return;
   try {
     await commit(legacyState,0);
     render();

@@ -42,6 +42,13 @@ func (app *dashboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusForbidden, "请从本机工具页面访问")
 		return
 	}
+	if r.Method == http.MethodPut || r.Method == http.MethodPost || r.Method == http.MethodPatch {
+		origin := r.Header.Get("Origin")
+		if (fetchSite != "" && fetchSite != "same-origin") || (origin != "" && origin != "http://"+r.Host) {
+			sendError(w, http.StatusForbidden, "仅允许本机工具页面保存")
+			return
+		}
+	}
 
 	switch {
 	case r.Method == http.MethodGet && (r.URL.Path == "/" || r.URL.Path == "/index.html"):
@@ -52,14 +59,11 @@ func (app *dashboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"app": "fund-desk", "version": launchVersion, "backend": "go", "mode": app.mode, "instance": app.instance,
 		})
 	case r.Method == http.MethodGet && r.URL.Path == "/api/holdings":
-		app.getHoldings(w)
+		app.getHoldings(w, accountID(r))
 	case r.Method == http.MethodPut && r.URL.Path == "/api/holdings":
-		origin := r.Header.Get("Origin")
-		if (fetchSite != "" && fetchSite != "same-origin") || (origin != "" && origin != "http://"+r.Host) {
-			sendError(w, http.StatusForbidden, "仅允许本机工具页面保存")
-			return
-		}
 		app.putHoldings(w, r)
+	case (r.Method == http.MethodPost || r.Method == http.MethodPatch) && r.URL.Path == "/api/accounts":
+		app.saveAccount(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/api/nav/"):
 		code := strings.TrimPrefix(r.URL.Path, "/api/nav/")
 		if !validCode(code) {
@@ -95,52 +99,91 @@ func validPort(port string) bool {
 	return err == nil && number > 0 && number <= 65535
 }
 
-func (app *dashboardHandler) getHoldings(w http.ResponseWriter) {
-	p, err := app.store.read()
-	if err != nil {
-		log.Printf("读取持仓失败: %v", err)
-		sendError(w, http.StatusInternalServerError, "无法读取 data/holdings.json，请检查挂载目录、文件格式和权限")
-		return
+func accountID(r *http.Request) string {
+	if id := r.URL.Query().Get("account"); id != "" {
+		return id
 	}
-	sendJSON(w, http.StatusOK, p)
+	return defaultAccountID
 }
 
-func (app *dashboardHandler) putHoldings(w http.ResponseWriter, r *http.Request) {
+func (app *dashboardHandler) getHoldings(w http.ResponseWriter, id string) {
+	snapshot, err := app.store.read(id)
+	if err != nil {
+		sendStorageError(w, err)
+		return
+	}
+	sendJSON(w, http.StatusOK, snapshot)
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, limit int64, out any) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err != nil || mediaType != "application/json" {
 		sendError(w, http.StatusUnsupportedMediaType, "请提交 JSON 数据")
-		return
+		return false
 	}
 	defer r.Body.Close()
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxPortfolioBytes))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) || len(body) == 0 && err == nil {
 		sendError(w, http.StatusRequestEntityTooLarge, "提交为空或超出大小限制")
-		return
+		return false
 	}
-	var request portfolio
-	if err != nil || json.Unmarshal(body, &request) != nil {
+	if err != nil || json.Unmarshal(body, out) != nil {
 		sendError(w, http.StatusBadRequest, "提交的 JSON 格式无效")
+		return false
+	}
+	return true
+}
+
+func (app *dashboardHandler) putHoldings(w http.ResponseWriter, r *http.Request) {
+	var request portfolio
+	if !readJSON(w, r, maxPortfolioBytes, &request) {
 		return
 	}
-	saved, err := app.store.write(request)
+	saved, err := app.store.write(accountID(r), request)
 	if err != nil {
-		var conflict *revisionConflict
-		var invalid inputError
-		switch {
-		case errors.Is(err, errWriteBusy):
-			sendError(w, http.StatusServiceUnavailable, err.Error())
-		case errors.As(err, &conflict):
-			sendJSON(w, http.StatusConflict, map[string]any{"error": conflict.Error(), "current": conflict.current})
-		case errors.As(err, &invalid) && err == invalid:
-			sendError(w, http.StatusUnprocessableEntity, err.Error())
-		default:
-			log.Printf("保存持仓失败: %v", err)
-			sendError(w, http.StatusInternalServerError, "无法写入 data/holdings.json，请检查挂载目录、文件格式和权限")
-		}
+		sendStorageError(w, err)
 		return
 	}
 	sendJSON(w, http.StatusOK, saved)
+}
+
+func (app *dashboardHandler) saveAccount(w http.ResponseWriter, r *http.Request) {
+	var request struct {
+		Name string `json:"name"`
+	}
+	if !readJSON(w, r, 4096, &request) {
+		return
+	}
+	id, status := "", http.StatusCreated
+	if r.Method == http.MethodPatch {
+		id, status = accountID(r), http.StatusOK
+	}
+	account, err := app.store.saveAccount(id, request.Name)
+	if err != nil {
+		sendStorageError(w, err)
+		return
+	}
+	sendJSON(w, status, account)
+}
+
+func sendStorageError(w http.ResponseWriter, err error) {
+	switch err := err.(type) {
+	case *revisionConflict:
+		sendJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "current": err.current})
+	case inputError:
+		sendError(w, http.StatusUnprocessableEntity, err.Error())
+	default:
+		switch {
+		case errors.Is(err, errAccountMissing):
+			sendError(w, http.StatusNotFound, err.Error())
+		case errors.Is(err, errWriteBusy):
+			sendError(w, http.StatusServiceUnavailable, err.Error())
+		default:
+			log.Printf("访问持仓数据失败: %v", err)
+			sendError(w, http.StatusInternalServerError, "无法访问 data/holdings.json，请检查挂载目录、文件格式和权限")
+		}
+	}
 }
 
 func (app *dashboardHandler) getNAV(w http.ResponseWriter, r *http.Request, code string) {
