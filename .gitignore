@@ -3,6 +3,8 @@
 #
 # Binaries for programs and plugins
 *.exe
+!/app/bin/fund-desk-amd64.exe
+!/app/bin/fund-desk-arm64.exe
 *.exe~
 *.dll
 *.so
