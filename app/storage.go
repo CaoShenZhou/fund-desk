@@ -46,12 +46,13 @@ type quote struct {
 }
 
 type position struct {
-	Code     string   `json:"code"`
-	Name     *string  `json:"name"`
-	Shares   float64  `json:"shares"`
-	Cost     *float64 `json:"cost"`
-	DailyFen int64    `json:"dailyFen"`
-	Quote    *quote   `json:"quote"`
+	Code     string     `json:"code"`
+	Name     *string    `json:"name"`
+	Tag      holdingTag `json:"tag,omitempty"`
+	Shares   float64    `json:"shares"`
+	Cost     *float64   `json:"cost"`
+	DailyFen int64      `json:"dailyFen"`
+	Quote    *quote     `json:"quote"`
 }
 
 type portfolio struct {
@@ -202,6 +203,9 @@ func (p *portfolio) normalize() error {
 			return inputError("基金名称无效")
 		}
 		*record.Name = strings.TrimSpace(*record.Name)
+		if !record.Tag.valid() {
+			return inputError("基金标签无效")
+		}
 		if !bounded(record.Shares, minNAV, maxQuantity) || record.Cost == nil ||
 			!bounded(*record.Cost, 0, maxQuantity) {
 			return inputError("基金份额或成本无效")

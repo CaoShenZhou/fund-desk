@@ -9,6 +9,7 @@
   color-scheme:light;
   --ink:#202329;--muted:#646974;--accent:#076bcf;--line:rgba(40,48,63,.1);
   --up:#ce3240;--down:#00845f;--gap:18px;--pad:24px;
+  --tag-nasdaq:#366dc7;--tag-sp500:#7860c3;--tag-gold:#b48729;--tag-other:#788596;
   --glass:rgba(255,255,255,.62);
   --edge:1px solid rgba(255,255,255,.83);
   --shadow:inset 0 1px 1px #ffffffc9,0 5px 22px #232f4508,0 1px 3px #232f450b;
@@ -137,6 +138,32 @@ td .sub a{color:inherit}
 .overview-table .hint{display:block;margin-top:3px}
 .overview-table tfoot{background:#ffffff5c;font-weight:650;border-top:1px solid var(--line)}
 .overview-table tfoot th{font-size:inherit}
+.tag-panel{margin-bottom:var(--gap)}
+.tag-allocation{container-type:inline-size;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;padding:0 var(--pad) var(--pad)}
+.tag-allocation .ring strong{font-size:15px;letter-spacing:0}
+.tag-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@container(min-width:850px){
+  .tag-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.tag-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:17px;background:#ffffff6b}
+.tag-card header{display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.tag-share{font-weight:650}
+.tag-card h3,.tag-label{display:flex;gap:7px;align-items:center}
+.tag-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--tag-color)}
+[data-tag=nasdaq]{--tag-color:var(--tag-nasdaq)}
+[data-tag=sp500]{--tag-color:var(--tag-sp500)}
+[data-tag=gold]{--tag-color:var(--tag-gold)}
+[data-tag=other]{--tag-color:var(--tag-other)}
+.tag-card dl{display:grid;gap:7px;margin:11px 0 0}
+.tag-card dt{font-size:12px;color:var(--muted)}
+.tag-card dd{margin:0;font-size:16px;font-weight:620;overflow-wrap:anywhere}
+.tag-card .hint{margin-top:4px}
+.tag-total{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 var(--gap);padding:16px 0}
+.tag-total .plan-tile{padding:0 var(--pad)}
+#tagAllocation .tag-allocation{padding-top:var(--pad)}
+.tag-table{min-width:745px}
+.tag-table .inline{display:block;max-width:215px;overflow:hidden;text-overflow:ellipsis;padding:0;text-align:left;font-weight:600}
+.tag-filter{font-size:13px}
 .sort-column{display:inline-flex;align-items:center;gap:4px;padding:3px 0;border:0;border-radius:4px;background:none;font-weight:inherit}
 .sort-column:hover,th[aria-sort] .sort-column{color:var(--accent)}
 .sort-indicator{min-width:1em;text-align:center}
@@ -193,7 +220,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   :root{--pad:17px;--gap:13px}
   .app{padding:12px}
   .sidebar{gap:10px 4px;border-radius:23px;padding:11px 12px}
-  .sidebar nav{order:3;width:100%}
+  .sidebar nav{order:3;width:100%;flex-wrap:wrap}
   .sidebar nav a{flex:1;justify-content:center}
   .source-picker{order:4;width:100%;grid-template-columns:auto minmax(0,1fr);margin:0}
   .side-btn{padding:6px}
@@ -231,8 +258,18 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .overview-table td::before{content:attr(data-label);display:block;color:var(--muted);font-size:12px;font-weight:400;margin-bottom:3px}
   .overview-table tfoot{border:0}
   .overview-table a{max-width:none}
+  .tag-grid{gap:8px}
+  .tag-card{padding:12px}
+  .tag-total .plan-tile{padding:0 9px}
+  .tag-table .inline{max-width:none;white-space:normal;text-overflow:clip}
   #tableWrap tr > :first-child{position:sticky;left:0;background:#f6f8fb;box-shadow:1px 0 var(--line)}
   td .fund-name{max-width:125px}
+}
+@media(max-width:560px){
+  .tag-allocation{grid-template-columns:minmax(0,1fr);gap:14px}
+  .tag-allocation .ring{width:124px;margin:auto}
+  .tag-total{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
+  .tag-total .plan-tile:nth-child(3){border-left:0}
 }
 @media(max-width:480px){
   .form-grid{grid-template-columns:minmax(0,1fr);gap:11px}
@@ -267,6 +304,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
     <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>基金持仓台</div>
     <nav aria-label="页面导航">
       <a id="allAccountsLink" href="#all-accounts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z"/></svg>所有账户总览</a>
+      <a id="tagsLink" href="#tags"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8l9 9a2 2 0 0 1 0 2.8l-4.2 4.2a2 2 0 0 1-2.8 0L4 11V4ZM8 8h.01"/></svg>标签统计</a>
       <a class="active" id="holdingsLink" href="#overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z"/></svg>持仓概况</a>
       <a class="detail-nav" href="#plans"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>每日定投</a>
       <a class="detail-nav" href="#positions"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/></svg>基金明细</a>
@@ -291,9 +329,9 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
         <div class="title-line"><h1>所有账户总览</h1><p class="kicker"><span id="overviewDay"></span> · 人民币</p></div>
         <p class="muted" id="overviewCoverage"></p>
       </div>
-      <button class="btn primary" id="refreshOverview" type="button" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8.5 8.5 0 1 0-1.3 6"/></svg><span id="refreshOverviewText">刷新全部净值</span></button>
+      <button class="btn primary" data-refresh-overview type="button" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8.5 8.5 0 1 0-1.3 6"/></svg><span>刷新全部净值</span></button>
     </header>
-    <div class="notice" id="overviewNotice" hidden role="status"></div>
+    <div class="notice" data-overview-notice hidden role="status"></div>
     <section class="stats overview-stats" aria-label="全部账户盈亏">
       <article class="primary-card">
         <div>
@@ -306,6 +344,16 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
         <article class="stat today"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>今日盈亏（估算）</p><p class="stat-value num" id="overviewToday">—</p><p class="hint" id="overviewTodayNote"></p></article>
         <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18 9 11l4 4 9-10m-7 0h7v7"/></svg>盈利持仓合计</p><p class="stat-value num" id="overviewGains">—</p></article>
         <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l7 7 4-4 9 10m-7 0h7v-7"/></svg>亏损持仓合计</p><p class="stat-value num" id="overviewLosses">—</p></article>
+      </div>
+    </section>
+    <section class="panel tag-panel" id="overviewTags" aria-labelledby="overviewTagsTitle" hidden>
+      <div class="panel-head">
+        <h2 id="overviewTagsTitle">标签汇总</h2>
+        <a href="#tags">查看标签明细 →</a>
+      </div>
+      <div class="tag-allocation">
+        <div class="ring" aria-hidden="true"><div><strong>成本占比</strong></div></div>
+        <div class="tag-grid" role="group" aria-label="各标签成本占比"></div>
       </div>
     </section>
     <section class="panel holdings" id="overviewDetails" aria-labelledby="overviewDetailsTitle" hidden>
@@ -324,6 +372,44 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
     <footer>
       <span>持有收益率为持有净盈亏除以已有净值的持仓成本。今日盈亏仅纳入北京时间今日披露且有上期净值可比较的持仓。</span>
     </footer>
+  </main>
+  <main id="tags" hidden>
+    <header class="top">
+      <div class="title-line"><h1>标签统计</h1><p class="kicker">所有账户 · 人民币</p></div>
+      <button class="btn primary" data-refresh-overview type="button" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8.5 8.5 0 1 0-1.3 6"/></svg><span>刷新全部净值</span></button>
+    </header>
+    <div class="notice" data-overview-notice hidden role="status"></div>
+    <div id="tagStats" hidden>
+      <section class="panel plan-summary tag-total" aria-label="标签合计">
+        <div class="plan-tile"><p class="sub">持仓总成本</p><strong class="num" id="tagTotalCost">—</strong></div>
+        <div class="plan-tile"><p class="sub">已知总市值</p><strong class="num" id="tagTotalValue">—</strong></div>
+        <div class="plan-tile"><p class="sub">持有净盈亏</p><strong class="num" id="tagTotalNet">—</strong></div>
+        <div class="plan-tile"><p class="sub">合计收益率</p><strong class="num" id="tagTotalRate">—</strong></div>
+      </section>
+      <section class="panel tag-panel" id="tagAllocation" aria-label="标签成本占比">
+        <div class="tag-allocation">
+          <div class="ring" aria-hidden="true"><div><strong>成本占比</strong></div></div>
+          <div class="tag-grid" role="group" aria-label="各标签成本占比"></div>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="tagDetailsTitle">
+        <div class="panel-head">
+          <div><h2 id="tagDetailsTitle">标签持仓明细</h2><p class="sub" id="tagPositionCount"></p></div>
+          <label class="sort-picker tag-filter"><select class="daily-sort" id="tagFilter" aria-label="按标签筛选"></select></label>
+        </div>
+        <div class="table-wrap" id="tagTableWrap" tabindex="0" aria-labelledby="tagDetailsTitle" hidden>
+          <table class="overview-table tag-table">
+            <thead><tr>
+              <th scope="col">基金</th><th scope="col">账户</th><th scope="col">标签</th>
+              <th scope="col">持仓成本</th><th scope="col">已知市值</th><th scope="col">持有盈亏</th>
+            </tr></thead>
+            <tbody id="tagRows"></tbody>
+          </table>
+        </div>
+        <p id="tagEmpty" class="row-empty muted" hidden>这个标签暂无持仓</p>
+      </section>
+      <footer><span>市值与盈亏按已有净值的持仓计算。持有收益率为持有净盈亏除以这些持仓的成本。可在基金明细中编辑标签。</span></footer>
+    </div>
   </main>
   <main id="overview">
     <header class="top">
@@ -458,6 +544,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
       <label class="field"><span>持有份额</span><input id="shares" required type="number" step="any" min=".000001" max="1000000000000" inputmode="decimal" placeholder="例如 1200.50"></label>
       <label class="field"><span>成本类型</span><select id="costMode"><option value="total">总成本（元）</option><option value="unit">每份成本（元）</option></select></label>
       <label class="field full"><span id="costTitle">总成本（元）</span><input id="costInput" required type="number" step="any" min="0" max="1000000000000" inputmode="decimal" placeholder="填你目前剩余份额的总成本"></label>
+      <label class="field full"><span>标签</span><select id="positionTag"></select><small class="sub">自动识别会按基金名称归类，无法识别的归入其他。</small></label>
     </div>
     <p class="sub" id="formCostPreview"></p>
     <p class="error" id="positionError" role="alert"></p>
@@ -500,6 +587,10 @@ const storeKey = "fund-desk-v1";
 const activeAccountKey = "fund-desk-active-account";
 const navSourceKey = "fund-desk-nav-source";
 const navProviderLabels = {eastmoney:"天天基金",sina:"新浪财经"};
+const tagLabels = {nasdaq:"纳指",sp500:"标普",gold:"黄金",other:"其他"};
+const tagOptions = () => Object.entries(tagLabels).map(([tag,label]) => new Option(label,tag));
+$("positionTag").replaceChildren(new Option("自动识别",""),...tagOptions());
+$("tagFilter").replaceChildren(new Option("全部标签",""),...tagOptions());
 const defaultAccountID = "default";
 const maxDailyFen = 1e9;
 const format = (value, min = 2, max = min) => new Intl.NumberFormat("zh-CN", {
@@ -555,8 +646,12 @@ function cleanState(input) {
     if (!Number.isSafeInteger(dailyFen) || !validNumber(dailyFen, 0, maxDailyFen)) {
       throw Error("备份含有无效的定投金额。");
     }
+    const tag = p.tag ?? "";
+    if (typeof tag !== "string" || tag !== "" && !Object.hasOwn(tagLabels,tag)) {
+      throw Error("备份含有无效的基金标签。");
+    }
     codes.add(p.code);
-    return {code:p.code, name:p.name.trim(), shares:p.shares, cost:p.cost, dailyFen, quote:p.quote == null ? null : cleanQuote(p.quote)};
+    return {code:p.code, name:p.name.trim(), ...(tag ? {tag} : {}), shares:p.shares, cost:p.cost, dailyFen, quote:p.quote == null ? null : cleanQuote(p.quote)};
   });
   return {version:1, positions};
 }
@@ -718,7 +813,10 @@ let overviewRefreshing = false;
 let overviewError = "";
 let overviewReport = "";
 let overviewRefreshFailed = false;
-const showingOverview = () => location.hash === "#all-accounts";
+const showingAggregate = () => location.hash === "#all-accounts" || location.hash === "#tags";
+const overviewRefreshButtons = document.querySelectorAll("[data-refresh-overview]");
+const overviewNotices = document.querySelectorAll("[data-overview-notice]");
+const pnlText = (value,count) => count ? signed(value) + " 元" : "—";
 
 function toast(message) {
   clearTimeout(toastTimer);
@@ -749,7 +847,7 @@ function overviewRow(totals) {
   const net = totals.gains + totals.losses;
   const rate = holdingReturnRate(net,totals.quotedCost);
   const rateCell = node("td",formatRate(rate),"num " + direction(rate ?? 0));
-  const pnlCell = (value, count) => node("td",count ? signed(value) + " 元" : "—","num " + direction(value));
+  const pnlCell = (value, count) => node("td",pnlText(value,count),"num " + direction(value));
   const todayCell = pnlCell(totals.today, totals.todayCount);
   if (totals.positions) todayCell.append(node("span",`${totals.todayCount}/${totals.positions} 笔计入`,"hint"));
   row.append(label,node("td",`${totals.quoted} / ${totals.positions}`,"num"),
@@ -761,16 +859,107 @@ function overviewRow(totals) {
   }
   return row;
 }
+function tagLabel(tag,element = "span") {
+  const label = node(element,"","tag-label");
+  label.dataset.tag = tag;
+  const dot = node("span","","tag-dot");
+  dot.setAttribute("aria-hidden","true");
+  label.append(dot,document.createTextNode(tagLabels[tag]));
+  return label;
+}
+function formatTagShare(share) {
+  if (share == null) return "—";
+  if (share > 0 && share < 0.01) return "<0.01%";
+  if (share > 99.99 && share < 100) return ">99.99%";
+  return format(share) + "%";
+}
+function tagCard(totals, share) {
+  const card = node("article","","tag-card");
+  const header = node("header");
+  const percentage = node("span",formatTagShare(share),"tag-share num");
+  percentage.title = share == null ? "暂无持仓成本" : "占全部持仓成本";
+  header.append(tagLabel(totals.tag,"h3"),percentage);
+  const metrics = node("dl");
+  const net = totals.gains + totals.losses;
+  const rate = holdingReturnRate(net,totals.quotedCost);
+  const cost = node("div");
+  cost.append(node("dt","持仓成本"),node("dd",money(totals.cost),"num"));
+  const profit = node("div");
+  profit.append(node("dt","持有净盈亏"),node("dd",pnlText(net,totals.quoted),"num " + direction(net)));
+  const returnRate = node("div");
+  returnRate.append(node("dt","持有收益率"),node("dd",formatRate(rate),"num " + direction(rate ?? 0)));
+  metrics.append(cost,profit,returnRate);
+  const coverage = totals.positions ? `${totals.quoted} / ${totals.positions} 笔已有净值` : "暂无持仓";
+  card.append(header,metrics,node("p",coverage,"hint"));
+  return card;
+}
+function drawTagAllocation(tags) {
+  const total = tags.reduce((sum,tag) => sum + tag.cost,0);
+  const shares = tags.map(totals => ({totals,share:total ? totals.cost / total * 100 : null}));
+  const slices = shares.filter(({share}) => share > 0);
+  let start = 0;
+  const stops = slices.map(({totals,share},index) => {
+    const end = index === slices.length - 1 ? 100 : Math.min(100,start + share);
+    const stop = `var(--tag-${totals.tag}) ${start}% ${end}%`;
+    start = end;
+    return stop;
+  });
+  for (const section of [$("overviewTags"),$("tagAllocation")]) {
+    const ring = section.querySelector(".ring");
+    ring.querySelector("strong").textContent = total ? "成本占比" : "暂无成本";
+    if (stops.length) ring.style.setProperty("--chart",`conic-gradient(${stops.join(",")})`);
+    else ring.style.removeProperty("--chart");
+    section.querySelector(".tag-grid").replaceChildren(...shares.map(({totals,share}) => tagCard(totals,share)));
+  }
+}
+function drawTagHoldings() {
+  if (location.hash !== "#tags" || !overviewState) return;
+  const {accounts,tags} = overviewState;
+  const names = new Map(accounts.map(account => [account.id,account.name]));
+  const filter = $("tagFilter").value;
+  const groups = tags.filter(totals => !filter || totals.tag === filter);
+  const positions = groups.reduce((sum,totals) => sum + totals.positions,0);
+  $("tagTableWrap").hidden = !positions;
+  $("tagEmpty").hidden = !!positions;
+  $("tagEmpty").textContent = filter ? "这个标签暂无持仓" : "所有账户暂无持仓";
+  $("tagPositionCount").textContent = `${positions} 笔持仓`;
+  const headers = $("tagTableWrap").querySelector("thead tr").cells;
+  const rows = document.createDocumentFragment();
+  for (const {tag,holdings} of groups) {
+    for (const p of holdings) {
+      const row = node("tr");
+      const label = node("th");
+      label.scope = "row";
+      const link = action(fundName(p),() => {
+        if (saving || namingAccount) return;
+        switchAccount(p.accountId);
+        $("search").value = p.code;
+        location.hash = "#positions";
+      },"inline fund-name");
+      link.title = fundName(p);
+      label.append(link,node("div",p.code,"sub code"));
+      const category = node("td");
+      category.append(tagLabel(tag));
+      const net = holdingProfit(p);
+      row.append(label,node("td",names.get(p.accountId)),category,moneyCell(p.cost),moneyCell(marketValue(p)),
+        node("td",pnlText(net,p.quote),"num " + direction(net ?? 0)));
+      for (const cell of row.querySelectorAll("td")) cell.dataset.label = headers[cell.cellIndex].textContent;
+      rows.append(row);
+    }
+  }
+  $("tagRows").replaceChildren(rows);
+}
+$("tagFilter").onchange = drawTagHoldings;
 function acceptOverview(snapshot) {
-  const next = {day:snapshot.day,accounts:snapshot.accounts,total:snapshot.total};
+  const next = {day:snapshot.day,accounts:snapshot.accounts,total:snapshot.total,tags:snapshot.tags};
   if (JSON.stringify(next) === JSON.stringify(overviewState)) return;
   overviewState = next;
-  const {day,accounts,total} = next;
+  const {day,accounts,total,tags} = next;
   const net = total.gains + total.losses;
   const rate = holdingReturnRate(net,total.quotedCost);
   $("overviewDay").textContent = day;
   $("overviewCoverage").textContent = `${accounts.length} 个账户 · ${total.positions} 笔持仓 · ${total.quoted} 笔已有净值`;
-  const pnlMetric = (id,value,count) => metric(id,count ? signed(value) + " 元" : "—",value);
+  const pnlMetric = (id,value,count) => metric(id,pnlText(value,count),value);
   pnlMetric("overviewNet", net, total.quoted);
   pnlMetric("overviewGains", total.gains, total.quoted);
   pnlMetric("overviewLosses", total.losses, total.quoted);
@@ -782,16 +971,30 @@ function acceptOverview(snapshot) {
   $("overviewRows").replaceChildren(...accounts.map(overviewRow));
   $("overviewTotal").replaceChildren(overviewRow(total));
   $("overviewDetails").hidden = false;
+  drawTagAllocation(tags);
+  $("tagTotalCost").textContent = money(total.cost);
+  $("tagTotalValue").textContent = total.quoted ? money(total.value) : "—";
+  $("tagTotalNet").textContent = pnlText(net,total.quoted);
+  $("tagTotalNet").className = "num " + direction(net);
+  metric("tagTotalRate",formatRate(rate),rate);
+  $("overviewTags").hidden = false;
+  $("tagStats").hidden = false;
+  drawTagHoldings();
 }
 function renderOverviewStatus() {
   $("navSource").disabled = !online || Boolean(overviewRefreshing || refreshing);
-  $("refreshOverview").disabled = !overviewState?.total.positions || overviewLoading || overviewRefreshing || refreshing || saving || namingAccount;
-  $("refreshOverviewText").textContent = overviewRefreshing ? "正在刷新全部净值…" : "刷新全部净值";
-  const notice = $("overviewNotice");
-  notice.textContent = overviewError || (overviewRefreshing ? "正在查询全部账户的基金净值…" : overviewReport)
+  const disabled = !overviewState?.total.positions || overviewLoading || overviewRefreshing || refreshing || saving || namingAccount;
+  for (const button of overviewRefreshButtons) {
+    button.disabled = disabled;
+    button.querySelector("span").textContent = overviewRefreshing ? "正在刷新全部净值…" : "刷新全部净值";
+  }
+  const message = overviewError || (overviewRefreshing ? "正在查询全部账户的基金净值…" : overviewReport)
     || (!overviewState ? (online ? "正在读取所有账户…" : storageError) : "");
-  notice.hidden = !notice.textContent;
-  notice.classList.toggle("warn", Boolean(overviewError || !overviewRefreshing && overviewRefreshFailed));
+  for (const notice of overviewNotices) {
+    notice.textContent = message;
+    notice.hidden = !message;
+    notice.classList.toggle("warn", Boolean(overviewError || !overviewRefreshing && overviewRefreshFailed));
+  }
 }
 async function loadOverview() {
   if (!online || overviewLoading || overviewRefreshing) return;
@@ -810,7 +1013,7 @@ async function loadOverview() {
     renderOverviewStatus();
   }
 }
-$("refreshOverview").onclick = async () => {
+async function refreshAllAccounts() {
   overviewRefreshing = true;
   overviewError = "";
   overviewReport = "";
@@ -833,12 +1036,13 @@ $("refreshOverview").onclick = async () => {
   } finally {
     overviewRefreshing = false;
     renderOverviewStatus();
-    if (!showingOverview()) {
+    if (!showingAggregate()) {
       render();
       updateVisiblePage();
     }
   }
-};
+}
+for (const button of overviewRefreshButtons) button.onclick = refreshAllAccounts;
 function drawSummary(all, quoted, today) {
   const partial = quoted.length > 0 && quoted.length !== all.length;
   const invested = flatSum(all, p => p.cost);
@@ -1050,7 +1254,7 @@ function renderAccountControls() {
   $("renameAccount").disabled = serverRevision === null || controlsDisabled;
 }
 function render() {
-  const allAccounts = showingOverview();
+  const allAccounts = showingAggregate();
   const day = localDay();
   const positions = demo ? demoPositions(day) : state.positions;
   const quoted = positions.filter(p => p.quote);
@@ -1214,6 +1418,7 @@ function openPosition(p = null) {
     $("name").value = p.name;
     $("shares").value = p.shares;
     $("costInput").value = p.cost;
+    $("positionTag").value = p.tag ?? "";
   }
   updateCostPreview();
   $("positionDialog").showModal();
@@ -1245,7 +1450,9 @@ $("positionForm").addEventListener("submit",async event => {
     $("positionError").textContent = "该持仓已删除，请关闭窗口后重新添加。";
     return;
   }
-  const position = {code,name:$("name").value.trim(),shares,cost,dailyFen:original?.dailyFen ?? 0,quote:original?.quote ?? null};
+  const tag = $("positionTag").value;
+  const position = {code,name:$("name").value.trim(),...(tag ? {tag} : {}),shares,cost,
+    dailyFen:original?.dailyFen ?? 0,quote:original?.quote ?? null};
   const positions = editing ? state.positions.map(p => p.code === code ? position : p) : [...state.positions,position];
   try {
     await commit({version:1,positions},dialogRevision);
@@ -1381,7 +1588,7 @@ async function sync(positions = state.positions) {
 }
 function setDemo(active) {
   demo = active;
-  if (showingOverview()) location.hash = "#overview";
+  if (showingAggregate()) location.hash = "#overview";
   $("search").value = "";
   render();
 }
@@ -1543,18 +1750,17 @@ $("exitDemo").onclick = () => setDemo(false);
 $("refresh").onclick = () => sync();
 async function updateVisiblePage() {
   if (document.hidden) return;
-  if (showingOverview()) return loadOverview();
+  if (showingAggregate()) return loadOverview();
   if ($("today").textContent !== localDay()) render();
   if (refreshing || document.querySelector("dialog[open]")) return;
-  if (await loadPortfolio() && !showingOverview() && Date.now() - lastSync > 30 * 60 * 1000) sync();
+  if (await loadPortfolio() && !showingAggregate() && Date.now() - lastSync > 30 * 60 * 1000) sync();
 }
 function showPage() {
-  const allAccounts = showingOverview();
-  const changed = $("overview").hidden !== allAccounts;
-  if (allAccounts) demo = false;
-  $("all-accounts").hidden = !allAccounts;
-  $("overview").hidden = allAccounts;
-  const selected = ["#all-accounts","#plans","#positions"].includes(location.hash) ? location.hash : "#overview";
+  const selected = ["#all-accounts","#tags","#plans","#positions"].includes(location.hash) ? location.hash : "#overview";
+  const page = showingAggregate() ? selected.slice(1) : "overview";
+  const changed = $(page).hidden;
+  if (showingAggregate()) demo = false;
+  for (const id of ["all-accounts","tags","overview"]) $(id).hidden = id !== page;
   for (const link of document.querySelectorAll(".sidebar nav a")) {
     link.classList.toggle("active",link.hash === selected);
     if (link.hash === selected) link.setAttribute("aria-current","location");
@@ -1565,6 +1771,7 @@ function showPage() {
     else window.scrollTo(0,0);
   }
   render();
+  drawTagHoldings();
   updateVisiblePage();
 }
 document.addEventListener("visibilitychange",updateVisiblePage);
