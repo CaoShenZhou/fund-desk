@@ -192,15 +192,32 @@ func sendStorageError(w http.ResponseWriter, err error) {
 	}
 }
 
+func requestNAVProvider(w http.ResponseWriter, r *http.Request) (navProvider, bool) {
+	provider := navProvider(r.URL.Query().Get("source"))
+	switch provider {
+	case "", navAuto:
+		return navAuto, true
+	case navEastmoney, navSina:
+		return provider, true
+	default:
+		sendError(w, http.StatusBadRequest, "净值来源选项无效")
+		return "", false
+	}
+}
+
 func (app *dashboardHandler) getNAV(w http.ResponseWriter, r *http.Request, code string) {
-	fund, err := fetchFundNAV(r.Context(), app.navClient, code)
+	provider, ok := requestNAVProvider(w, r)
+	if !ok {
+		return
+	}
+	fund, err := fetchFundNAV(r.Context(), app.navClient, code, provider)
 	if err != nil {
 		status := http.StatusUnprocessableEntity
 		switch {
-		case errors.Is(err, errFundMissing):
-			status = http.StatusNotFound
 		case errors.Is(err, errFundNetwork), errors.Is(err, errFundUpstream):
 			status = http.StatusBadGateway
+		case errors.Is(err, errFundMissing):
+			status = http.StatusNotFound
 		}
 		sendError(w, status, err.Error())
 		return
@@ -293,7 +310,7 @@ func serveDashboard(cfg serverConfig, ready func()) error {
 		store: store,
 		mode:  cfg.mode, instance: cfg.instance,
 		navClient: &http.Client{Timeout: 9 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
-			if len(via) >= 4 || r.URL.Scheme != "https" || r.URL.Host != "fund.eastmoney.com" {
+			if len(via) >= 4 || r.URL.Scheme != "https" || r.URL.Host != via[0].URL.Host {
 				return http.ErrUseLastResponse
 			}
 			return nil

@@ -37,11 +37,12 @@ var errDataDirectoryInUse = errors.New("这个数据目录已被另一个基金�
 var errAccountMissing = errors.New("找不到该投资账户")
 
 type quote struct {
-	NAV      float64  `json:"nav"`
-	Date     string   `json:"date"`
-	Previous *float64 `json:"previous"`
-	Source   string   `json:"source"`
-	Adjusted bool     `json:"adjusted"`
+	NAV      float64     `json:"nav"`
+	Date     string      `json:"date"`
+	Previous *float64    `json:"previous"`
+	Source   string      `json:"source"`
+	Provider navProvider `json:"provider,omitempty"`
+	Adjusted bool        `json:"adjusted"`
 }
 
 type position struct {
@@ -176,6 +177,9 @@ func (q *quote) normalize() error {
 	}
 	if q.Source != "online" {
 		q.Source = "manual"
+	}
+	if q.Source != "online" || (q.Provider != navSina && q.Provider != navEastmoney) {
+		q.Provider = ""
 	}
 	return nil
 }

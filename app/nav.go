@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -17,12 +18,22 @@ const (
 	maxNAVBytes  = 15_000_000
 )
 
+type navProvider string
+
+const (
+	navAuto      navProvider = "auto"
+	navEastmoney navProvider = "eastmoney"
+	navSina      navProvider = "sina"
+)
+
 var (
 	fundAssignments = regexp.MustCompile(`\bvar\s+(fS_code|fS_name|ishb|Data_netWorthTrend)\s*=\s*`)
 	foreignShare    = regexp.MustCompile(`美元现汇|美元现钞|美元份额|美元[ABC]?\)?$|港币[ABC]?\)?$`)
 	errFundMissing  = errors.New("找不到已披露的净值，请检查代码")
-	errFundNetwork  = errors.New("暂时无法连接天天基金，可稍后重试或手动补录")
-	errFundUpstream = errors.New("天天基金暂未返回数据，可稍后重试或手动补录")
+	errFundNetwork  = errors.New("暂时无法连接，可稍后重试或手动补录")
+	errFundUpstream = errors.New("暂未返回有效数据，可稍后重试或手动补录")
+	errFundForeign  = errors.New("自动估算暂支持人民币份额，请确认基金币种")
+	errFundMoney    = errors.New("货币基金的万份收益暂不适用")
 )
 
 type publishedFund struct {
@@ -59,10 +70,10 @@ func parseFundNAV(script []byte, code string) (publishedFund, error) {
 		return publishedFund{}, errors.New("基金名称缺失")
 	}
 	if foreignShare.MatchString(name) {
-		return publishedFund{}, errors.New("自动估算暂支持人民币份额，请确认基金币种")
+		return publishedFund{}, errFundForeign
 	}
 	if moneyFund {
-		return publishedFund{}, errors.New("货币基金的万份收益暂不适用")
+		return publishedFund{}, errFundMoney
 	}
 	var trend []navEntry
 	if err := decodeAssignment(assignments["Data_netWorthTrend"], &trend); err != nil {
@@ -82,7 +93,7 @@ func parseFundNAV(script []byte, code string) (publishedFund, error) {
 			}
 			event := string(bytes.TrimSpace(item.UnitMoney))
 			adjusted := event != "" && event != "null" && event != `""` && event != "0" && event != "false"
-			result = quote{NAV: item.Value, Date: day, Source: "online", Adjusted: adjusted}
+			result = quote{NAV: item.Value, Date: day, Source: "online", Provider: navEastmoney, Adjusted: adjusted}
 			if adjusted {
 				break
 			}
@@ -107,27 +118,65 @@ func decodeAssignment(raw []byte, value any) error {
 	return nil
 }
 
-func fetchFundNAV(ctx context.Context, client *http.Client, code string) (publishedFund, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, eastmoneyURL+"/pingzhongdata/"+code+".js", nil)
+func fetchFundNAV(ctx context.Context, client *http.Client, code string, provider navProvider) (publishedFund, error) {
+	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	if provider == navSina {
+		return fetchSinaNAV(ctx, client, code)
+	}
+	if provider == navEastmoney {
+		return fetchEastmoneyNAV(ctx, client, code)
+	}
+
+	primaryCtx, cancelPrimary := context.WithTimeout(ctx, 6*time.Second)
+	primary, primaryErr := fetchEastmoneyNAV(primaryCtx, client, code)
+	cancelPrimary()
+	if primary.Date == time.Now().In(chinaTime).Format(time.DateOnly) || errors.Is(primaryErr, errFundForeign) || errors.Is(primaryErr, errFundMoney) {
+		return primary, primaryErr
+	}
+	backup, backupErr := fetchSinaNAV(ctx, client, code)
+	if backupErr == nil && (primaryErr != nil || backup.Date > primary.Date) {
+		return backup, nil
+	}
+	if primaryErr == nil {
+		return primary, nil
+	}
+	return publishedFund{}, errors.Join(primaryErr, backupErr)
+}
+
+func fetchEastmoneyNAV(ctx context.Context, client *http.Client, code string) (publishedFund, error) {
+	data, err := requestNAV(ctx, client, eastmoneyURL+"/pingzhongdata/"+code+".js", eastmoneyURL+"/"+code+".html", maxNAVBytes)
+	if err == nil {
+		var fund publishedFund
+		fund, err = parseFundNAV(data, code)
+		if err == nil {
+			return fund, nil
+		}
+	}
+	return publishedFund{}, fmt.Errorf("天天基金：%w", err)
+}
+
+func requestNAV(ctx context.Context, client *http.Client, url, referer string, limit int64) ([]byte, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return publishedFund{}, errFundUpstream
+		return nil, errFundUpstream
 	}
 	request.Header.Set("User-Agent", "Mozilla/5.0")
-	request.Header.Set("Referer", eastmoneyURL+"/"+code+".html")
+	request.Header.Set("Referer", referer)
 	response, err := client.Do(request)
 	if err != nil {
-		return publishedFund{}, errFundNetwork
+		return nil, errFundNetwork
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusNotFound {
-		return publishedFund{}, errFundMissing
+		return nil, errFundMissing
 	}
 	if response.StatusCode != http.StatusOK {
-		return publishedFund{}, errFundUpstream
+		return nil, errFundUpstream
 	}
-	data, err := io.ReadAll(io.LimitReader(response.Body, maxNAVBytes+1))
-	if err != nil || len(data) > maxNAVBytes {
-		return publishedFund{}, errFundUpstream
+	data, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
+	if err != nil || int64(len(data)) > limit {
+		return nil, errFundUpstream
 	}
-	return parseFundNAV(data, code)
+	return data, nil
 }

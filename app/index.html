@@ -54,6 +54,8 @@ h3{font-size:16px}
 .sidebar nav a.active{color:#0065c9;font-weight:650;background:#ffffffbf;box-shadow:inset 0 1px 1px #fff,0 2px 8px #233c740e}
 .side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:15px}
 .side-btn{font-size:13px;padding-block:10px}
+.source-picker{display:grid;align-items:center;gap:5px;margin:0 8px 8px;color:var(--muted);font-size:12px}
+.source-picker select{width:100%;min-height:34px;padding:5px 8px;border:var(--edge);border-radius:11px;background:#ffffffb3;color:var(--ink)}
 main{min-width:0;padding:14px 0 18px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 3px 22px;flex-wrap:wrap}
 .title-line{gap:14px;flex-wrap:wrap}
@@ -180,6 +182,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .logo{width:31px;height:31px;padding-bottom:6px}
   .sidebar nav,.side-bottom{display:flex;gap:3px}
   .side-bottom{margin:0 0 0 auto;border:0;padding:0}
+  .source-picker{grid-template-columns:auto auto;gap:6px;margin:0 4px 0 0}
   .side-btn,.sidebar nav a{padding:8px;font-size:13px;gap:6px}
   .sidebar .icon{width:17px;height:17px}
   .sidebar nav .detail-nav{display:none}
@@ -192,6 +195,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .sidebar{gap:10px 4px;border-radius:23px;padding:11px 12px}
   .sidebar nav{order:3;width:100%}
   .sidebar nav a{flex:1;justify-content:center}
+  .source-picker{order:4;width:100%;grid-template-columns:auto minmax(0,1fr);margin:0}
   .side-btn{padding:6px}
   .side-btn .icon{width:20px;height:20px}
   .side-btn .action-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -267,6 +271,13 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
       <a class="detail-nav" href="#plans"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>每日定投</a>
       <a class="detail-nav" href="#positions"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.4M3 12h.4M3 19h.4"/></svg>基金明细</a>
     </nav>
+    <label class="source-picker"><span>净值来源</span>
+      <select id="navSource">
+        <option value="auto">自动（天天优先）</option>
+        <option value="eastmoney">天天基金</option>
+        <option value="sina">新浪财经</option>
+      </select>
+    </label>
     <div class="side-bottom">
       <button class="side-btn" id="demoToggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span class="action-name" id="demoText">查看示例</span></button>
       <button class="side-btn" id="export"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></svg><span class="action-name">导出备份</span></button>
@@ -423,7 +434,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
     </section>
     <footer>
       <span>今日盈亏按北京时间筛选净值日期，再用当前份额乘以两期净值差。未计买卖、现金分红和赎回费。场内 ETF 采用基金净值。</span>
-      <a href="https://fund.eastmoney.com/data/" target="_blank" rel="noopener noreferrer">净值来源 · 天天基金网 ↗</a>
+      <span><a href="https://fund.eastmoney.com/data/" target="_blank" rel="noopener noreferrer">天天基金 ↗</a> · <a href="https://finance.sina.com.cn/fund/" target="_blank" rel="noopener noreferrer">新浪财经 ↗</a></span>
     </footer>
   </main>
 </div>
@@ -487,6 +498,8 @@ const $ = id => document.getElementById(id);
 const online = location.protocol === "http:" || location.protocol === "https:";
 const storeKey = "fund-desk-v1";
 const activeAccountKey = "fund-desk-active-account";
+const navSourceKey = "fund-desk-nav-source";
+const navProviderLabels = {eastmoney:"天天基金",sina:"新浪财经"};
 const defaultAccountID = "default";
 const maxDailyFen = 1e9;
 const format = (value, min = 2, max = min) => new Intl.NumberFormat("zh-CN", {
@@ -522,8 +535,10 @@ const validDate = x => {
 function cleanQuote(q) {
   if (!q || !validNumber(q.nav, 0.000001, 1e6) || !validDate(q.date)) throw Error("净值或日期无效。");
   if (q.previous != null && !validNumber(q.previous, 0.000001, 1e6)) throw Error("上一期净值无效。");
-  return {nav:q.nav, date:q.date, previous:q.adjusted ? null : (q.previous ?? null),
+  const result = {nav:q.nav, date:q.date, previous:q.adjusted ? null : (q.previous ?? null),
     source:q.source === "online" ? "online" : "manual", adjusted:q.adjusted === true};
+  if (result.source === "online" && Object.hasOwn(navProviderLabels,q.provider)) result.provider = q.provider;
+  return result;
 }
 function cleanState(input) {
   if (!input || input.version !== 1 || !Array.isArray(input.positions) || input.positions.length > 200) {
@@ -554,12 +569,24 @@ let namingAccount = false;
 let accountBeingRenamed = null;
 let accounts = [];
 let accountID = defaultAccountID;
+let navSource = "auto";
 let legacyState = null;
 try {
   accountID = localStorage.getItem(activeAccountKey) || defaultAccountID;
+  const savedSource = localStorage.getItem(navSourceKey);
+  if (Object.hasOwn(navProviderLabels,savedSource)) navSource = savedSource;
   const stored = localStorage.getItem(storeKey);
   if (stored) legacyState = cleanState(JSON.parse(stored));
 } catch { /* Backup import remains available. */ }
+$("navSource").value = navSource;
+$("navSource").onchange = event => {
+  navSource = event.target.value;
+  try { localStorage.setItem(navSourceKey,navSource); } catch { /* The preference still applies in this page. */ }
+  lastSync = 0;
+  refreshReport = "";
+  overviewReport = "";
+  render();
+};
 
 const holdingsURL = id => "/api/holdings?account=" + encodeURIComponent(id);
 const accountName = () => accounts.find(account => account.id === accountID)?.name || "默认账户";
@@ -757,6 +784,7 @@ function acceptOverview(snapshot) {
   $("overviewDetails").hidden = false;
 }
 function renderOverviewStatus() {
+  $("navSource").disabled = !online || Boolean(overviewRefreshing || refreshing);
   $("refreshOverview").disabled = !overviewState?.total.positions || overviewLoading || overviewRefreshing || refreshing || saving || namingAccount;
   $("refreshOverviewText").textContent = overviewRefreshing ? "正在刷新全部净值…" : "刷新全部净值";
   const notice = $("overviewNotice");
@@ -790,7 +818,7 @@ $("refreshOverview").onclick = async () => {
   renderOverviewStatus();
   render();
   try {
-    const response = await fetch("/api/overview/refresh",{method:"POST"});
+    const response = await fetch("/api/overview/refresh?source=" + navSource,{method:"POST"});
     const result = await response.json();
     if (!response.ok) throw Error(result.error || "未能更新净值。");
     acceptOverview(result);
@@ -980,16 +1008,22 @@ function drawPositions(all) {
     const meta = node("div","","sub code");
     if (demo) meta.textContent = p.code;
     else {
+      const fromSina = p.quote?.provider === "sina";
       const link = node("a",p.code + " ↗");
-      link.href = "https://fund.eastmoney.com/" + p.code + ".html";
+      link.href = fromSina
+        ? "https://stock.finance.sina.com.cn/fundInfo/view/FundInfo_LSJZ.php?symbol=" + p.code
+        : "https://fund.eastmoney.com/" + p.code + ".html";
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.setAttribute("aria-label",p.code + " 天天基金数据页");
+      link.setAttribute("aria-label",p.code + " " + navProviderLabels[fromSina ? "sina" : "eastmoney"] + " 数据页");
       meta.append(link);
     }
     label.append(name,meta);
     const nav = node("td",p.quote ? format(p.quote.nav,4,6) : "待更新","num");
-    if (p.quote) nav.append(node("div",p.quote.date + (p.quote.source === "manual" ? " · 手动" : ""),"sub"));
+    if (p.quote) {
+      const source = p.quote.source === "manual" ? "手动" : navProviderLabels[p.quote.provider || "eastmoney"];
+      nav.append(node("div",p.quote.date + (demo ? "" : " · " + source),"sub"));
+    }
     const profit = node("td",pnl == null ? "—" : signed(pnl),"num " + (pnl == null ? "" : direction(pnl)));
     const rateCell = node("td",formatRate(rate),"num " + direction(rate ?? 0));
     const buttons = node("td");
@@ -1282,6 +1316,7 @@ async function sync(positions = state.positions) {
   for (const p of positions) queue.set(p.code,p);
   if (refreshing) return;
   refreshing = queue;
+  const source = navSource;
   refreshReport = "";
   render();
   let succeeded = 0, skipped = 0;
@@ -1295,7 +1330,7 @@ async function sync(positions = state.positions) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(),14000);
       try {
-        const response = await fetch("/api/nav/" + initial.code, {cache:"no-store",signal:controller.signal});
+        const response = await fetch("/api/nav/" + initial.code + "?source=" + source, {cache:"no-store",signal:controller.signal});
         const data = await response.json();
         if (!response.ok) throw Error(data.error || "数据源未返回净值");
         return {initial,quote:cleanQuote(data),name:typeof data.name === "string" ? data.name.slice(0,100) : ""};

@@ -83,6 +83,10 @@ type overviewRefreshResult struct {
 }
 
 func (app *dashboardHandler) refreshOverview(w http.ResponseWriter, r *http.Request) {
+	provider, ok := requestNAVProvider(w, r)
+	if !ok {
+		return
+	}
 	if !app.overviewRefresh.TryLock() {
 		sendError(w, http.StatusConflict, "已有全账户净值刷新正在进行，请稍后再试")
 		return
@@ -111,7 +115,7 @@ func (app *dashboardHandler) refreshOverview(w http.ResponseWriter, r *http.Requ
 
 	// One refresh can require several rounds of upstream requests.
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Time{})
-	funds := app.fetchOverviewQuotes(r.Context(), codes)
+	funds := app.fetchOverviewQuotes(r.Context(), codes, provider)
 	if r.Context().Err() != nil {
 		return
 	}
@@ -146,14 +150,14 @@ func (app *dashboardHandler) refreshOverview(w http.ResponseWriter, r *http.Requ
 	sendJSON(w, http.StatusOK, result)
 }
 
-func (app *dashboardHandler) fetchOverviewQuotes(ctx context.Context, codes []string) map[string]publishedFund {
+func (app *dashboardHandler) fetchOverviewQuotes(ctx context.Context, codes []string, provider navProvider) map[string]publishedFund {
 	results := make([]publishedFund, len(codes))
 	workers := min(4, len(codes))
 	var group sync.WaitGroup
 	for worker := range workers {
 		group.Go(func() {
 			for i := worker; i < len(codes) && ctx.Err() == nil; i += workers {
-				fund, err := fetchFundNAV(ctx, app.navClient, codes[i])
+				fund, err := fetchFundNAV(ctx, app.navClient, codes[i], provider)
 				if err == nil {
 					results[i] = fund
 				}
