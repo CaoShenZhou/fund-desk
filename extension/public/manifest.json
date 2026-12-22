@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "基金持仓台",
+  "description": "在本机管理多账户基金持仓、查看净值与盈亏、记录工作日定投计划。",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage"],
+  "host_permissions": ["https://fund.eastmoney.com/*", "https://stock.finance.sina.com.cn/*"],
+  "action": { "default_title": "打开基金持仓台" },
+  "background": { "service_worker": "background.js" },
+  "icons": { "16": "icon-16.png", "32": "icon-32.png", "48": "icon-48.png", "128": "icon-128.png" }
+}
