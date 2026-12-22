@@ -3,6 +3,7 @@ package main
 import (
 	"slices"
 	"strings"
+	"time"
 )
 
 type holdingTag string
@@ -16,8 +17,34 @@ const (
 
 var holdingTags = [...]holdingTag{tagNasdaq, tagSP500, tagGold, tagOther}
 
+type tagSummary struct {
+	Tag holdingTag `json:"tag"`
+	holdingTotals
+}
+
+func newTagSummaries() []tagSummary {
+	summaries := make([]tagSummary, len(holdingTags))
+	for i, tag := range holdingTags {
+		summaries[i].Tag = tag
+	}
+	return summaries
+}
+
+func summarizePortfolio(p portfolio) portfolioSnapshot {
+	tags := newTagSummaries()
+	day := time.Now().In(chinaTime).Format(time.DateOnly)
+	for _, holding := range p.Positions {
+		tags[holding.tagIndex()].add(holding, day)
+	}
+	return portfolioSnapshot{portfolio: p, Tags: tags}
+}
+
 func (tag holdingTag) valid() bool {
 	return tag == "" || slices.Contains(holdingTags[:], tag)
+}
+
+func (p position) tagIndex() int {
+	return slices.Index(holdingTags[:], p.effectiveTag())
 }
 
 func (p position) effectiveTag() holdingTag {

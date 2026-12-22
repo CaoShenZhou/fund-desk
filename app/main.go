@@ -151,7 +151,7 @@ func (app *dashboardHandler) putHoldings(w http.ResponseWriter, r *http.Request)
 		sendStorageError(w, err)
 		return
 	}
-	sendJSON(w, http.StatusOK, saved)
+	sendJSON(w, http.StatusOK, summarizePortfolio(saved))
 }
 
 func (app *dashboardHandler) saveAccount(w http.ResponseWriter, r *http.Request) {
@@ -176,7 +176,7 @@ func (app *dashboardHandler) saveAccount(w http.ResponseWriter, r *http.Request)
 func sendStorageError(w http.ResponseWriter, err error) {
 	switch err := err.(type) {
 	case *revisionConflict:
-		sendJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "current": err.current})
+		sendJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "current": summarizePortfolio(err.current)})
 	case inputError:
 		sendError(w, http.StatusUnprocessableEntity, err.Error())
 	default:

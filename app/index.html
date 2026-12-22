@@ -448,6 +448,15 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
         <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>持有收益率</p><p class="stat-value num" id="holdingRate">—</p><p class="hint" id="holdingRateNote">等待净值</p></article>
       </div>
     </section>
+    <section class="panel tag-panel" id="accountTags" aria-labelledby="accountTagsTitle" hidden>
+      <div class="panel-head">
+        <div><h2 id="accountTagsTitle">标签汇总</h2><p class="sub">当前账户</p></div>
+      </div>
+      <div class="tag-allocation">
+        <div class="ring" aria-hidden="true"><div><strong>成本占比</strong></div></div>
+        <div class="tag-grid" role="group" aria-label="各标签成本占比"></div>
+      </div>
+    </section>
     <div class="mid">
       <section class="panel">
         <div class="panel-head"><div><h2>资产分布</h2><p class="sub">按已知市值计算</p></div></div>
@@ -694,7 +703,9 @@ function updateAccounts(entries) {
 
 function acceptSnapshot(snapshot) {
   if (!Number.isSafeInteger(snapshot?.revision) || snapshot.revision < 0) throw Error("服务端数据版本无效。");
-  state = cleanState(snapshot);
+  const next = cleanState(snapshot);
+  drawTagAllocation(snapshot.tags,$("accountTags"));
+  state = next;
   serverRevision = snapshot.revision;
 }
 async function loadPortfolio() {
@@ -893,7 +904,7 @@ function tagCard(totals, share) {
   card.append(header,metrics,node("p",coverage,"hint"));
   return card;
 }
-function drawTagAllocation(tags) {
+function drawTagAllocation(tags,...sections) {
   const total = tags.reduce((sum,tag) => sum + tag.cost,0);
   const shares = tags.map(totals => ({totals,share:total ? totals.cost / total * 100 : null}));
   const slices = shares.filter(({share}) => share > 0);
@@ -904,7 +915,7 @@ function drawTagAllocation(tags) {
     start = end;
     return stop;
   });
-  for (const section of [$("overviewTags"),$("tagAllocation")]) {
+  for (const section of sections) {
     const ring = section.querySelector(".ring");
     ring.querySelector("strong").textContent = total ? "成本占比" : "暂无成本";
     if (stops.length) ring.style.setProperty("--chart",`conic-gradient(${stops.join(",")})`);
@@ -971,7 +982,7 @@ function acceptOverview(snapshot) {
   $("overviewRows").replaceChildren(...accounts.map(overviewRow));
   $("overviewTotal").replaceChildren(overviewRow(total));
   $("overviewDetails").hidden = false;
-  drawTagAllocation(tags);
+  drawTagAllocation(tags,$("overviewTags"),$("tagAllocation"));
   $("tagTotalCost").textContent = money(total.cost);
   $("tagTotalValue").textContent = total.quoted ? money(total.value) : "—";
   $("tagTotalNet").textContent = pnlText(net,total.quoted);
@@ -1260,6 +1271,7 @@ function render() {
   const quoted = positions.filter(p => p.quote);
   $("today").textContent = day;
   renderAccountControls();
+  $("accountTags").hidden = demo || serverRevision === null;
   $("demoNotice").hidden = !demo;
   $("demoText").textContent = demo ? "返回我的持仓" : "查看示例";
   $("migrateNotice").hidden = demo || accountID !== defaultAccountID || serverRevision !== 0 || !!state.positions.length || !legacyState?.positions.length;

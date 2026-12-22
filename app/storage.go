@@ -76,8 +76,13 @@ type holdingsFile struct {
 	Accounts []investorAccount `json:"accounts"`
 }
 
-type holdingsSnapshot struct {
+type portfolioSnapshot struct {
 	portfolio
+	Tags []tagSummary `json:"tags"`
+}
+
+type holdingsSnapshot struct {
+	portfolioSnapshot
 	Accounts []accountInfo `json:"accounts"`
 }
 
@@ -281,7 +286,7 @@ func (s *portfolioStore) read(id string) (holdingsSnapshot, error) {
 	for _, entry := range f.Accounts {
 		accounts = append(accounts, entry.accountInfo)
 	}
-	return holdingsSnapshot{portfolio: account.Portfolio, Accounts: accounts}, nil
+	return holdingsSnapshot{portfolioSnapshot: summarizePortfolio(account.Portfolio), Accounts: accounts}, nil
 }
 
 func (s *portfolioStore) snapshot() (holdingsFile, error) {

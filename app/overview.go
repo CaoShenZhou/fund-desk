@@ -53,8 +53,7 @@ type taggedHolding struct {
 }
 
 type tagTotals struct {
-	Tag holdingTag `json:"tag"`
-	holdingTotals
+	tagSummary
 	Holdings []taggedHolding `json:"holdings"`
 }
 
@@ -71,17 +70,15 @@ func summarizeHoldings(f holdingsFile, day string) overviewSnapshot {
 		Accounts: make([]accountTotals, 0, len(f.Accounts)),
 		Tags:     make([]tagTotals, len(holdingTags)),
 	}
-	tags := make(map[holdingTag]*tagTotals, len(holdingTags))
-	for i, tag := range holdingTags {
-		result.Tags[i] = tagTotals{Tag: tag, Holdings: []taggedHolding{}}
-		tags[tag] = &result.Tags[i]
+	for i, summary := range newTagSummaries() {
+		result.Tags[i] = tagTotals{tagSummary: summary, Holdings: []taggedHolding{}}
 	}
 	for _, account := range f.Accounts {
 		totals := accountTotals{accountInfo: account.accountInfo}
 		for _, p := range account.Portfolio.Positions {
 			totals.add(p, day)
 			result.Total.add(p, day)
-			tag := tags[p.effectiveTag()]
+			tag := &result.Tags[p.tagIndex()]
 			tag.add(p, day)
 			tag.Holdings = append(tag.Holdings, taggedHolding{AccountID: account.ID, position: p})
 		}
