@@ -24,6 +24,9 @@ import (
 //go:embed index.html
 var dashboard []byte
 
+//go:embed logo.png
+var logoPNG []byte
+
 type dashboardHandler struct {
 	store           *portfolioStore
 	navClient       *http.Client
@@ -56,6 +59,9 @@ func (app *dashboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodGet && (r.URL.Path == "/" || r.URL.Path == "/index.html"):
 		header.Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write(dashboard)
+	case r.Method == http.MethodGet && r.URL.Path == "/logo.png":
+		header.Set("Content-Type", "image/png")
+		_, _ = w.Write(logoPNG)
 	case r.Method == http.MethodGet && r.URL.Path == "/api/health":
 		sendJSON(w, http.StatusOK, map[string]any{
 			"app": "fund-desk", "version": launchVersion, "backend": "go", "mode": app.mode, "instance": app.instance,

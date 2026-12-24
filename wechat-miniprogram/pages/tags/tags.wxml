@@ -18,6 +18,9 @@
     <view class="card">
       <view class="panel-head">
         <view class="panel-title">标签汇总</view>
+        <picker mode="selector" range="{{summaryLabels}}" value="{{summaryIndex}}" bindchange="summarySortChange">
+          <view class="mini-picker">{{summaryLabels[summaryIndex]}} ▾</view>
+        </picker>
       </view>
       <view class="ring-row">
         <view class="ring" style="background: {{tagChart}}">
@@ -38,14 +41,19 @@
     </view>
 
     <view class="card">
-      <view class="panel-head">
+      <view class="panel-head tag-tools">
         <view>
           <view class="panel-title">标签持仓明细</view>
           <view class="sub">{{count}} 笔持仓</view>
         </view>
-        <picker mode="selector" range="{{filterLabels}}" value="{{filterIndex}}" bindchange="filterChange">
-          <view class="mini-picker">{{filterText}} ▾</view>
-        </picker>
+        <view class="tag-pickers">
+          <picker mode="selector" range="{{filterLabels}}" value="{{filterIndex}}" bindchange="filterChange">
+            <view class="mini-picker">{{filterText}} ▾</view>
+          </picker>
+          <picker mode="selector" range="{{detailLabels}}" value="{{detailIndex}}" bindchange="detailSortChange">
+            <view class="mini-picker">{{detailLabels[detailIndex]}} ▾</view>
+          </picker>
+        </view>
       </view>
       <view class="tag-row" wx:for="{{rows}}" wx:key="key">
         <view class="tag-row-head">
@@ -59,6 +67,7 @@
         <view class="tag-row-metrics">
           <text class="sub">持仓成本 {{item.costText}}</text>
           <text class="sub">已知市值 {{item.valueText}}</text>
+          <text class="sub">持有收益率 <text class="{{item.dirRate}}">{{item.rateText}}</text></text>
         </view>
       </view>
       <view class="empty" wx:if="{{!rows.length}}"><text>这个标签暂无持仓</text></view>

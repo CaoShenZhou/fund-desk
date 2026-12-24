@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>基金持仓台</title>
+<link rel="icon" type="image/png" href="logo.png">
 <style>
 :root{
   color-scheme:light;
@@ -45,9 +46,7 @@ h3{font-size:16px}
 .sidebar{position:sticky;top:20px;height:calc(100dvh - 40px);overflow:auto;display:flex;flex-direction:column;gap:30px;padding:24px 14px 18px;border-radius:30px;background:#ffffff59}
 .brand,.sidebar nav a,.side-btn,.btn,.account-picker,.actions,.panel-head,.notice,.dialog-head,.form-foot,.stat-label,.title-line,.account-controls,.legend-line,.daily-line{display:flex;align-items:center}
 .brand{gap:11px;font-size:19px;font-weight:700;letter-spacing:-.03em;padding-left:9px;white-space:nowrap}
-.logo{width:37px;height:37px;display:flex;gap:3px;align-items:flex-end;justify-content:center;padding-bottom:9px;border-radius:11px;background:linear-gradient(145deg,#63cdff,#0989ff 48%,#3355ed);box-shadow:inset 0 1px 2px #ffffffaa,0 3px 8px #2366d831}
-.logo i{width:4px;background:white;border-radius:3px}
-.logo i:nth-child(1){height:9px}.logo i:nth-child(2){height:14px}.logo i:nth-child(3){height:20px}
+.logo{width:37px;height:37px;flex:none;border-radius:11px;box-shadow:0 3px 8px #2366d831}
 .sidebar nav,.side-bottom{display:grid;gap:5px}
 .sidebar nav a,.side-btn{gap:12px;padding:12px 15px;border:0;background:transparent;color:var(--ink);font-weight:500;text-decoration:none;border-radius:18px;white-space:nowrap}
 .sidebar .icon{color:var(--accent);width:20px;height:20px}
@@ -87,18 +86,13 @@ main{min-width:0;padding:14px 0 18px}
 .primary-card .stat-label{font-size:14px}
 .primary-card .stat-value{font-size:clamp(25px,min(3.4vw,13cqi),48px);letter-spacing:-.045em;margin:7px 0}
 .primary-card .hint{font-size:13px}
-#overviewReturn{border-top:1px solid var(--line);padding-top:14px;font-size:15px;font-weight:500}
 .cost-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
 .cost-line .num{font-weight:600;font-size:20px;overflow-wrap:anywhere;min-width:0}
-.multi-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:7px 0;position:relative}
+.multi-stat{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));padding:7px 0;position:relative}
 .multi-stat:before,.multi-stat:after{content:"";position:absolute;background:var(--line)}
 .multi-stat:before{width:1px;left:50%;top:10%;bottom:10%}
 .multi-stat:after{height:1px;top:50%;left:4%;right:4%}
 .stat{padding:15px clamp(16px,2vw,32px);min-width:0}
-.holding-stats .multi-stat{grid-auto-rows:1fr}
-.overview-stats .multi-stat .today{grid-column:1/-1}
-.overview-stats .multi-stat:before{top:56%;bottom:9%}
-.overview-stats .multi-stat:after{top:53%}
 .mid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .panel{min-width:0;overflow:hidden;scroll-margin-top:18px}
 .panel-head{justify-content:space-between;gap:10px;padding:20px var(--pad) 16px;flex-wrap:wrap}
@@ -160,7 +154,7 @@ td .sub a{color:inherit}
 .tag-card .hint{margin-top:4px}
 .tag-total{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 var(--gap);padding:16px 0}
 .tag-total .plan-tile{padding:0 var(--pad)}
-#tagAllocation .tag-allocation{padding-top:var(--pad)}
+.tag-tools{display:flex;gap:8px;flex-wrap:wrap}
 .tag-table{min-width:745px}
 .tag-table .inline{display:block;max-width:215px;overflow:hidden;text-overflow:ellipsis;padding:0;text-align:left;font-weight:600}
 .tag-filter{font-size:13px}
@@ -206,7 +200,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .app{display:block;padding:14px 20px}
   .sidebar{position:static;height:auto;padding:10px 14px;flex-direction:row;gap:10px;align-items:center;flex-wrap:wrap}
   .brand{font-size:16px;padding-left:0;gap:7px}
-  .logo{width:31px;height:31px;padding-bottom:6px}
+  .logo{width:31px;height:31px}
   .sidebar nav,.side-bottom{display:flex;gap:3px}
   .side-bottom{margin:0 0 0 auto;border:0;padding:0}
   .source-picker{grid-template-columns:auto auto;gap:6px;margin:0 4px 0 0}
@@ -262,6 +256,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .tag-card{padding:12px}
   .tag-total .plan-tile{padding:0 9px}
   .tag-table .inline{max-width:none;white-space:normal;text-overflow:clip}
+  .tag-table thead{display:none}
   #tableWrap tr > :first-child{position:sticky;left:0;background:#f6f8fb;box-shadow:1px 0 var(--line)}
   td .fund-name{max-width:125px}
 }
@@ -301,7 +296,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
 <div class="wallpaper" aria-hidden="true"></div>
 <div class="app">
   <aside class="sidebar">
-    <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>基金持仓台</div>
+    <div class="brand"><img class="logo" src="logo.png" alt="">基金持仓台</div>
     <nav aria-label="页面导航">
       <a id="allAccountsLink" href="#all-accounts"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1ZM15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1Z"/></svg>所有账户总览</a>
       <a id="tagsLink" href="#tags"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8l9 9a2 2 0 0 1 0 2.8l-4.2 4.2a2 2 0 0 1-2.8 0L4 11V4ZM8 8h.01"/></svg>标签统计</a>
@@ -332,15 +327,21 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
       <button class="btn primary" data-refresh-overview type="button" disabled><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v6h-6M20 11a8.5 8.5 0 1 0-1.3 6"/></svg><span>刷新全部净值</span></button>
     </header>
     <div class="notice" data-overview-notice hidden role="status"></div>
-    <section class="stats overview-stats" aria-label="全部账户盈亏">
+    <section class="stats overview-stats" aria-label="全部账户资产与盈亏">
       <article class="primary-card">
         <div>
-          <p class="stat-label">持有净盈亏</p>
-          <p class="stat-value num" id="overviewNet">—</p>
+          <p class="stat-label" id="overviewValueLabel">持仓总市值</p>
+          <p class="stat-value num" id="overviewValue">—</p>
+          <p class="hint" id="overviewValueNote"></p>
         </div>
-        <p class="hint" id="overviewReturn"></p>
+        <div class="cost-line"><p class="stat-label">持仓总成本</p><p class="num" id="overviewCost">—</p></div>
       </article>
       <div class="multi-stat">
+        <article class="stat">
+          <p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v17h18M8 15v-4m5 4V6m5 9V9"/></svg>持有净盈亏</p>
+          <p class="stat-value num" id="overviewNet">—</p>
+          <p class="hint" id="overviewReturn"></p>
+        </article>
         <article class="stat today"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3ZM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1"/></svg>今日盈亏（估算）</p><p class="stat-value num" id="overviewToday">—</p><p class="hint" id="overviewTodayNote"></p></article>
         <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18 9 11l4 4 9-10m-7 0h7v7"/></svg>盈利持仓合计</p><p class="stat-value num" id="overviewGains">—</p></article>
         <article class="stat"><p class="stat-label"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6l7 7 4-4 9 10m-7 0h7v-7"/></svg>亏损持仓合计</p><p class="stat-value num" id="overviewLosses">—</p></article>
@@ -387,6 +388,10 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
         <div class="plan-tile"><p class="sub">合计收益率</p><strong class="num" id="tagTotalRate">—</strong></div>
       </section>
       <section class="panel tag-panel" id="tagAllocation" aria-label="标签成本占比">
+        <div class="panel-head">
+          <h2>标签汇总</h2>
+          <label class="sort-picker"><select class="daily-sort" id="tagSummarySort" aria-label="标签汇总排序"></select></label>
+        </div>
         <div class="tag-allocation">
           <div class="ring" aria-hidden="true"><div><strong>成本占比</strong></div></div>
           <div class="tag-grid" role="group" aria-label="各标签成本占比"></div>
@@ -395,14 +400,14 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
       <section class="panel" aria-labelledby="tagDetailsTitle">
         <div class="panel-head">
           <div><h2 id="tagDetailsTitle">标签持仓明细</h2><p class="sub" id="tagPositionCount"></p></div>
-          <label class="sort-picker tag-filter"><select class="daily-sort" id="tagFilter" aria-label="按标签筛选"></select></label>
+          <div class="tag-tools">
+            <label class="sort-picker tag-filter"><select class="daily-sort" id="tagFilter" aria-label="按标签筛选"></select></label>
+            <label class="sort-picker"><select class="daily-sort" id="tagSort" aria-label="标签持仓排序"></select></label>
+          </div>
         </div>
         <div class="table-wrap" id="tagTableWrap" tabindex="0" aria-labelledby="tagDetailsTitle" hidden>
           <table class="overview-table tag-table">
-            <thead><tr>
-              <th scope="col">基金</th><th scope="col">账户</th><th scope="col">标签</th>
-              <th scope="col">持仓成本</th><th scope="col">已知市值</th><th scope="col">持有盈亏</th>
-            </tr></thead>
+            <thead><tr id="tagColumns"></tr></thead>
             <tbody id="tagRows"></tbody>
           </table>
         </div>
@@ -807,6 +812,50 @@ function compareSortValues(a, b, descending) {
   const result = typeof a === "string" ? sortCollator.compare(a,b) : a - b;
   return descending ? -result : result;
 }
+const tagSummaryFields = {
+  cost: t => t.cost,
+  profit: t => t.quoted ? t.gains + t.losses : null,
+  rate: t => holdingReturnRate(t.gains + t.losses,t.quotedCost)
+};
+const tagHoldingFields = {
+  ...positionSortFields,
+  account: p => p.accountName,
+  tag: p => tagLabels[p.tag]
+};
+function sortTags(items, fields, selection) {
+  const [field,order] = selection.split("-");
+  const get = fields[field];
+  if (!get) return items;
+  return items.slice().sort((a,b) => compareSortValues(get(a),get(b),order === "desc"));
+}
+function setupTagSort(select, labels, headers) {
+  select.add(new Option("默认排序",""));
+  for (const [field,label] of Object.entries(labels)) {
+    const ascendingFirst = ["name","account","tag"].includes(field);
+    for (const order of ascendingFirst ? ["asc","desc"] : ["desc","asc"]) {
+      select.add(new Option(label + (order === "asc" ? " ↑" : " ↓"),field + "-" + order));
+    }
+    if (!headers) continue;
+    const header = node("th");
+    header.scope = "col";
+    header.dataset.sortField = field;
+    const button = action(label,() => {
+      const [current,order] = select.value.split("-");
+      const ascending = current === field ? order === "desc" : ascendingFirst;
+      select.value = field + (ascending ? "-asc" : "-desc");
+      drawTagHoldings();
+    },"sort-column");
+    const indicator = node("span","","sort-indicator");
+    indicator.setAttribute("aria-hidden","true");
+    button.append(indicator);
+    header.append(button);
+    headers.append(header);
+  }
+}
+setupTagSort($("tagSummarySort"),{cost:"持仓成本",profit:"持有净盈亏",rate:"持有收益率"});
+setupTagSort($("tagSort"),{
+  name:"基金",account:"账户",tag:"标签",cost:"持仓成本",value:"已知市值",profit:"持有盈亏",rate:"持有收益率"
+},$("tagColumns"));
 const flatSum = (positions, getter) => positions.reduce((sum, p) => sum + getter(p), 0);
 let demo = false;
 let editing = null;
@@ -923,43 +972,57 @@ function drawTagAllocation(tags,...sections) {
     section.querySelector(".tag-grid").replaceChildren(...shares.map(({totals,share}) => tagCard(totals,share)));
   }
 }
+function drawTagSummary() {
+  if (!overviewState) return;
+  const sorted = sortTags(overviewState.tags,tagSummaryFields,$("tagSummarySort").value);
+  drawTagAllocation(sorted,$("tagAllocation"));
+}
 function drawTagHoldings() {
   if (location.hash !== "#tags" || !overviewState) return;
   const {accounts,tags} = overviewState;
   const names = new Map(accounts.map(account => [account.id,account.name]));
   const filter = $("tagFilter").value;
-  const groups = tags.filter(totals => !filter || totals.tag === filter);
-  const positions = groups.reduce((sum,totals) => sum + totals.positions,0);
+  const holdings = tags.filter(t => !filter || t.tag === filter).flatMap(({tag,holdings}) =>
+    holdings.map(p => ({...p,tag,accountName:names.get(p.accountId)}))
+  );
+  const positions = holdings.length;
   $("tagTableWrap").hidden = !positions;
   $("tagEmpty").hidden = !!positions;
   $("tagEmpty").textContent = filter ? "这个标签暂无持仓" : "所有账户暂无持仓";
   $("tagPositionCount").textContent = `${positions} 笔持仓`;
-  const headers = $("tagTableWrap").querySelector("thead tr").cells;
+  const headers = $("tagColumns").cells;
+  const [field,order] = $("tagSort").value.split("-");
+  for (const header of headers) {
+    if (header.dataset.sortField === field) header.setAttribute("aria-sort",order === "asc" ? "ascending" : "descending");
+    else header.removeAttribute("aria-sort");
+  }
   const rows = document.createDocumentFragment();
-  for (const {tag,holdings} of groups) {
-    for (const p of holdings) {
-      const row = node("tr");
-      const label = node("th");
-      label.scope = "row";
-      const link = action(fundName(p),() => {
-        if (saving || namingAccount) return;
-        switchAccount(p.accountId);
-        $("search").value = p.code;
-        location.hash = "#positions";
-      },"inline fund-name");
-      link.title = fundName(p);
-      label.append(link,node("div",p.code,"sub code"));
-      const category = node("td");
-      category.append(tagLabel(tag));
-      const net = holdingProfit(p);
-      row.append(label,node("td",names.get(p.accountId)),category,moneyCell(p.cost),moneyCell(marketValue(p)),
-        node("td",pnlText(net,p.quote),"num " + direction(net ?? 0)));
-      for (const cell of row.querySelectorAll("td")) cell.dataset.label = headers[cell.cellIndex].textContent;
-      rows.append(row);
-    }
+  for (const p of sortTags(holdings,tagHoldingFields,$("tagSort").value)) {
+    const row = node("tr");
+    const label = node("th");
+    label.scope = "row";
+    const link = action(fundName(p),() => {
+      if (saving || namingAccount) return;
+      switchAccount(p.accountId);
+      $("search").value = p.code;
+      location.hash = "#positions";
+    },"inline fund-name");
+    link.title = fundName(p);
+    label.append(link,node("div",p.code,"sub code"));
+    const category = node("td");
+    category.append(tagLabel(p.tag));
+    const net = holdingProfit(p);
+    const rate = holdingReturnRate(net,p.cost);
+    row.append(label,node("td",p.accountName),category,moneyCell(p.cost),moneyCell(marketValue(p)),
+      node("td",pnlText(net,p.quote),"num " + direction(net ?? 0)),
+      node("td",formatRate(rate),"num " + direction(rate ?? 0)));
+    for (const cell of row.querySelectorAll("td")) cell.dataset.label = headers[cell.cellIndex].textContent;
+    rows.append(row);
   }
   $("tagRows").replaceChildren(rows);
 }
+$("tagSummarySort").onchange = drawTagSummary;
+$("tagSort").onchange = drawTagHoldings;
 $("tagFilter").onchange = drawTagHoldings;
 function acceptOverview(snapshot) {
   const next = {day:snapshot.day,accounts:snapshot.accounts,total:snapshot.total,tags:snapshot.tags};
@@ -969,7 +1032,13 @@ function acceptOverview(snapshot) {
   const net = total.gains + total.losses;
   const rate = holdingReturnRate(net,total.quotedCost);
   $("overviewDay").textContent = day;
-  $("overviewCoverage").textContent = `${accounts.length} 个账户 · ${total.positions} 笔持仓 · ${total.quoted} 笔已有净值`;
+  $("overviewCoverage").textContent = `${accounts.length} 个账户 · ${total.positions} 笔持仓`;
+  const totalCost = money(total.cost);
+  const totalValue = total.quoted ? money(total.value) : "—";
+  $("overviewValueLabel").textContent = total.quoted < total.positions ? "已知总市值" : "持仓总市值";
+  metric("overviewValue",totalValue);
+  $("overviewValueNote").textContent = total.positions ? `${total.quoted} / ${total.positions} 笔持仓已有净值` : "暂无持仓";
+  $("overviewCost").textContent = totalCost;
   const pnlMetric = (id,value,count) => metric(id,pnlText(value,count),value);
   pnlMetric("overviewNet", net, total.quoted);
   pnlMetric("overviewGains", total.gains, total.quoted);
@@ -982,9 +1051,10 @@ function acceptOverview(snapshot) {
   $("overviewRows").replaceChildren(...accounts.map(overviewRow));
   $("overviewTotal").replaceChildren(overviewRow(total));
   $("overviewDetails").hidden = false;
-  drawTagAllocation(tags,$("overviewTags"),$("tagAllocation"));
-  $("tagTotalCost").textContent = money(total.cost);
-  $("tagTotalValue").textContent = total.quoted ? money(total.value) : "—";
+  drawTagAllocation(tags,$("overviewTags"));
+  drawTagSummary();
+  $("tagTotalCost").textContent = totalCost;
+  $("tagTotalValue").textContent = totalValue;
   $("tagTotalNet").textContent = pnlText(net,total.quoted);
   $("tagTotalNet").className = "num " + direction(net);
   metric("tagTotalRate",formatRate(rate),rate);

@@ -82,6 +82,9 @@ function formatAccountSummary(t) {
   return {
     quoted: t.quoted,
     count: t.count,
+    costText: P.money(t.cost),
+    valueText: t.quoted ? P.money(t.value) : '—',
+    todayCount: t.todayCount,
     profitText: t.quoted ? P.signed(t.profit) : '—',
     dirProfit: P.direction(t.profit),
     rateText: P.formatRate(t.rate),
@@ -209,12 +212,20 @@ function buildAccountRows(accounts, day) {
   return { rows, total }
 }
 
-function buildTagRows(accounts, day, filter) {
+const tagSortFields = Object.assign({}, P.positionSortFields, {
+  account: (p) => p.accountName,
+  tag: (p) => P.tagLabels[S.effectiveTag(p)],
+})
+
+function buildTagRows(accounts, day, filter, sortValue = '') {
   const all = accounts.reduce(
     (list, a) => list.concat(a.portfolio.positions.map((p) => Object.assign({}, p, { accountId: a.id, accountName: a.name }))),
     []
   )
-  const filtered = filter ? all.filter((p) => S.effectiveTag(p) === filter) : all
+  const filtered = all.filter((p) => !filter || S.effectiveTag(p) === filter)
+  const [field, order] = sortValue.split('-')
+  const get = tagSortFields[field]
+  if (get) filtered.sort((a, b) => P.compareSortValues(get(a), get(b), order === 'desc'))
   const rows = filtered.map((p) => ({
     key: p.accountId + '/' + p.code,
     name: P.fundName(p),
@@ -222,6 +233,8 @@ function buildTagRows(accounts, day, filter) {
     accountId: p.accountId,
     accountName: p.accountName,
     tagLabel: P.tagLabels[S.effectiveTag(p)],
+    rateText: P.formatRate(P.positionSortFields.rate(p)),
+    dirRate: P.direction(P.positionSortFields.rate(p)),
     costText: P.money(p.cost),
     valueText: p.quote ? P.money(P.marketValue(p)) : '—',
     profitText: p.quote ? P.signed(P.holdingProfit(p)) : '—',

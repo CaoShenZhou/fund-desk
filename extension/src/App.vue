@@ -284,11 +284,7 @@ onUnmounted(() => {
   <div class="app">
     <aside class="sidebar">
       <div class="brand">
-        <span class="logo" aria-hidden="true">
-          <i></i>
-          <i></i>
-          <i></i>
-        </span>
+        <img class="logo" src="/icon-128.png" alt="" />
         基金持仓台
       </div>
       <nav aria-label="页面导航">

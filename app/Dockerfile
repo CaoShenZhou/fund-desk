@@ -1,6 +1,6 @@
 FROM golang:1.27.5-alpine AS build
 WORKDIR /src
-COPY go.mod *.go index.html ./
+COPY go.mod *.go index.html logo.png ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/fund-desk . \
     && mkdir -p /out/data && touch /out/data/.keep
 

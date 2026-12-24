@@ -38,9 +38,7 @@ h3{font-size:16px}
 .sidebar{position:sticky;top:20px;height:calc(100dvh - 40px);overflow:auto;display:flex;flex-direction:column;gap:30px;padding:24px 14px 18px;border-radius:30px;background:#ffffff59}
 .brand,.sidebar nav a,.side-btn,.btn,.account-picker,.actions,.panel-head,.notice,.dialog-head,.form-foot,.stat-label,.title-line,.account-controls,.legend-line,.daily-line{display:flex;align-items:center}
 .brand{gap:11px;font-size:19px;font-weight:700;letter-spacing:-.03em;padding-left:9px;white-space:nowrap}
-.logo{width:37px;height:37px;display:flex;gap:3px;align-items:flex-end;justify-content:center;padding-bottom:9px;border-radius:11px;background:linear-gradient(145deg,#63cdff,#0989ff 48%,#3355ed);box-shadow:inset 0 1px 2px #ffffffaa,0 3px 8px #2366d831}
-.logo i{width:4px;background:white;border-radius:3px}
-.logo i:nth-child(1){height:9px}.logo i:nth-child(2){height:14px}.logo i:nth-child(3){height:20px}
+.logo{width:37px;height:37px;flex:none;border-radius:11px;box-shadow:0 3px 8px #2366d831}
 .sidebar nav,.side-bottom{display:grid;gap:5px}
 .sidebar nav a,.side-btn{gap:12px;padding:12px 15px;border:0;background:transparent;color:var(--ink);font-weight:500;text-decoration:none;border-radius:18px;white-space:nowrap}
 .sidebar .icon{color:var(--accent);width:20px;height:20px}
@@ -80,18 +78,13 @@ main{min-width:0;padding:14px 0 18px}
 .primary-card .stat-label{font-size:14px}
 .primary-card .stat-value{font-size:clamp(25px,min(3.4vw,13cqi),48px);letter-spacing:-.045em;margin:7px 0}
 .primary-card .hint{font-size:13px}
-#overviewReturn{border-top:1px solid var(--line);padding-top:14px;font-size:15px;font-weight:500}
 .cost-line{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
 .cost-line .num{font-weight:600;font-size:20px;overflow-wrap:anywhere;min-width:0}
-.multi-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:7px 0;position:relative}
+.multi-stat{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));padding:7px 0;position:relative}
 .multi-stat:before,.multi-stat:after{content:"";position:absolute;background:var(--line)}
 .multi-stat:before{width:1px;left:50%;top:10%;bottom:10%}
 .multi-stat:after{height:1px;top:50%;left:4%;right:4%}
 .stat{padding:15px clamp(16px,2vw,32px);min-width:0}
-.holding-stats .multi-stat{grid-auto-rows:1fr}
-.overview-stats .multi-stat .today{grid-column:1/-1}
-.overview-stats .multi-stat:before{top:56%;bottom:9%}
-.overview-stats .multi-stat:after{top:53%}
 .mid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .panel{min-width:0;overflow:hidden;scroll-margin-top:18px}
 .panel-head{justify-content:space-between;gap:10px;padding:20px var(--pad) 16px;flex-wrap:wrap}
@@ -153,7 +146,7 @@ td .sub a{color:inherit}
 .tag-card .hint{margin-top:4px}
 .tag-total{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 var(--gap);padding:16px 0}
 .tag-total .plan-tile{padding:0 var(--pad)}
-#tagAllocation .tag-allocation{padding-top:var(--pad)}
+.tag-tools{display:flex;gap:8px;flex-wrap:wrap}
 .tag-table{min-width:745px}
 .tag-table .inline{display:block;max-width:215px;overflow:hidden;text-overflow:ellipsis;padding:0;text-align:left;font-weight:600}
 .tag-filter{font-size:13px}
@@ -199,7 +192,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .app{display:block;padding:14px 20px}
   .sidebar{position:static;height:auto;padding:10px 14px;flex-direction:row;gap:10px;align-items:center;flex-wrap:wrap}
   .brand{font-size:16px;padding-left:0;gap:7px}
-  .logo{width:31px;height:31px;padding-bottom:6px}
+  .logo{width:31px;height:31px}
   .sidebar nav,.side-bottom{display:flex;gap:3px}
   .side-bottom{margin:0 0 0 auto;border:0;padding:0}
   .source-picker{grid-template-columns:auto auto;gap:6px;margin:0 4px 0 0}
@@ -255,6 +248,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .tag-card{padding:12px}
   .tag-total .plan-tile{padding:0 9px}
   .tag-table .inline{max-width:none;white-space:normal;text-overflow:clip}
+  .tag-table thead{display:none}
   #tableWrap tr > :first-child{position:sticky;left:0;background:#f6f8fb;box-shadow:1px 0 var(--line)}
   td .fund-name{max-width:125px}
 }

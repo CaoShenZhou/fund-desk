@@ -4,6 +4,15 @@
   gap: 16rpx;
 }
 
+.tag-tools {
+  flex-wrap: wrap;
+}
+
+.tag-pickers {
+  display: flex;
+  gap: 12rpx;
+}
+
 .tag-row {
   padding: 24rpx 28rpx;
   border-top: 1rpx solid #f0f2f5;
@@ -39,7 +48,8 @@
 
 .tag-row-metrics {
   display: flex;
-  gap: 28rpx;
+  flex-wrap: wrap;
+  gap: 6rpx 28rpx;
   margin-top: 8rpx;
   font-size: 22rpx;
 }

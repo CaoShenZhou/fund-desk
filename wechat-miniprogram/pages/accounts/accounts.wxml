@@ -18,16 +18,26 @@
     <view class="notice" wx:if="{{report}}">{{report}}</view>
 
     <view class="card primary-card">
-      <view class="stat-label">持有净盈亏</view>
-      <view class="primary-value {{summary.dirProfit}}">{{summary.profitText}}</view>
-      <view class="hint">持有收益率 {{summary.rateText}} · {{summary.quoted}}/{{summary.count}} 笔持仓已有净值</view>
+      <view class="stat-label">{{summary.count > summary.quoted ? '已知总市值' : '持仓总市值'}}</view>
+      <view class="primary-value num">{{summary.valueText}}</view>
+      <view class="hint">{{summary.count ? summary.quoted + ' / ' + summary.count + ' 笔持仓已有净值' : '暂无持仓'}}</view>
+      <view class="cost-line">
+        <text class="stat-label">持仓总成本</text>
+        <text class="num">{{summary.costText}}</text>
+      </view>
     </view>
 
     <view class="card">
       <view class="stat-grid">
         <view class="stat">
+          <view class="stat-label">持有净盈亏</view>
+          <view class="stat-value {{summary.dirProfit}}">{{summary.profitText}}</view>
+          <view class="hint">持有收益率 {{summary.rateText}}</view>
+        </view>
+        <view class="stat">
           <view class="stat-label">今日盈亏（估算）</view>
           <view class="stat-value {{summary.dirToday}}">{{summary.todayText}}</view>
+          <view class="hint">{{summary.todayCount}} 笔计入</view>
         </view>
         <view class="stat">
           <view class="stat-label">盈利持仓合计</view>
@@ -36,10 +46,6 @@
         <view class="stat">
           <view class="stat-label">亏损持仓合计</view>
           <view class="stat-value {{summary.dirLosses}}">{{summary.lossesText}}</view>
-        </view>
-        <view class="stat">
-          <view class="stat-label">已披露净值 / 持仓</view>
-          <view class="stat-value num">{{summary.quoted}} / {{summary.count}}</view>
         </view>
       </view>
     </view>
