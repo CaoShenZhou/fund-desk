@@ -1,0 +1,96 @@
+<view class="wrap">
+  <view class="header">
+    <view class="header-top">
+      <view>
+        <view class="header-title">所有账户总览</view>
+        <view class="header-kicker">{{day}} · 人民币</view>
+      </view>
+    </view>
+    <view class="action-row" style="margin-top: 20rpx;">
+      <button class="btn btn-primary btn-sm" disabled="{{refreshBusy || !hasAny}}" bindtap="refresh">
+        {{refreshBusy ? '正在刷新…' : '刷新全部净值'}}
+      </button>
+    </view>
+  </view>
+
+  <view class="notice notice-error" wx:if="{{!ready}}">{{loadError || '正在读取本地持仓…'}}</view>
+  <block wx:else>
+    <view class="notice" wx:if="{{report}}">{{report}}</view>
+
+    <view class="card primary-card">
+      <view class="stat-label">持有净盈亏</view>
+      <view class="primary-value {{summary.dirProfit}}">{{summary.profitText}}</view>
+      <view class="hint">持有收益率 {{summary.rateText}} · {{summary.quoted}}/{{summary.count}} 笔持仓已有净值</view>
+    </view>
+
+    <view class="card">
+      <view class="stat-grid">
+        <view class="stat">
+          <view class="stat-label">今日盈亏（估算）</view>
+          <view class="stat-value {{summary.dirToday}}">{{summary.todayText}}</view>
+        </view>
+        <view class="stat">
+          <view class="stat-label">盈利持仓合计</view>
+          <view class="stat-value {{summary.dirGains}}">{{summary.gainsText}}</view>
+        </view>
+        <view class="stat">
+          <view class="stat-label">亏损持仓合计</view>
+          <view class="stat-value {{summary.dirLosses}}">{{summary.lossesText}}</view>
+        </view>
+        <view class="stat">
+          <view class="stat-label">已披露净值 / 持仓</view>
+          <view class="stat-value num">{{summary.quoted}} / {{summary.count}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="panel-head">
+        <view>
+          <view class="panel-title">标签汇总</view>
+          <view class="sub">按成本占比</view>
+        </view>
+        <text class="inline" bindtap="goTags">查看标签明细 →</text>
+      </view>
+      <view class="ring-row">
+        <view class="ring" style="background: {{tagChart}}">
+          <view class="ring-inner"><strong>成本占比</strong></view>
+        </view>
+        <view class="legend">
+          <view class="tag-card" wx:for="{{tagCards}}" wx:key="tag">
+            <view class="tag-card-head">
+              <view class="tag-name"><text class="swatch" style="background: {{item.color}}"></text>{{item.label}}</view>
+              <text class="sub">{{item.shareText}}</text>
+            </view>
+            <view class="tag-card-line"><text class="sub">持仓成本</text><text class="num">{{item.costText}}</text></view>
+            <view class="tag-card-line"><text class="sub">持有净盈亏</text><text class="num {{item.dirProfit}}">{{item.profitText}}</text></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="panel-head">
+        <view class="panel-title">账户明细</view>
+      </view>
+      <view class="account-row {{item.isTotal ? 'total-row' : ''}}" wx:for="{{rows}}" wx:key="id"
+        data-id="{{item.id}}" bindtap="selectAccount">
+        <view class="account-head">
+          <text class="account-name">{{item.name}}</text>
+          <text class="sub" wx:if="{{!item.isTotal}}">进入账户 ›</text>
+        </view>
+        <view class="account-metrics">
+          <view><text class="sub">已有净值 / 持仓</text><text class="num">{{item.quotedText}}</text></view>
+          <view><text class="sub">总成本</text><text class="num">{{item.costText}}</text></view>
+          <view><text class="sub">已知市值</text><text class="num">{{item.valueText}}</text></view>
+          <view><text class="sub">持有净盈亏</text><text class="num {{item.dirProfit}}">{{item.profitText}}</text></view>
+          <view><text class="sub">持有收益率</text><text class="num {{item.dirRate}}">{{item.rateText}}</text></view>
+          <view><text class="sub">今日盈亏</text><text class="num {{item.dirToday}}">{{item.todayText}}</text></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="footer-note">收益率按已有净值的持仓成本计算。今日盈亏仅纳入北京时间今日披露且有可比较净值的持仓。</view>
+  </block>
+  <view class="toast" wx:if="{{message}}">{{message}}</view>
+</view>

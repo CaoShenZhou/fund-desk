@@ -1,0 +1,41 @@
+.account-row {
+  padding: 24rpx 28rpx;
+  border-top: 1rpx solid #f0f2f5;
+}
+
+.account-row:first-child {
+  border-top: 0;
+}
+
+.total-row {
+  background: #f7faff;
+}
+
+.account-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14rpx;
+}
+
+.account-name {
+  font-size: 28rpx;
+  font-weight: 650;
+}
+
+.account-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12rpx;
+}
+
+.account-metrics view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 24rpx;
+}
+
+.account-metrics .sub {
+  font-size: 20rpx;
+}

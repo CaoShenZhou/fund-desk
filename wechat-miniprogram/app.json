@@ -1,0 +1,51 @@
+{
+  "pages": [
+    "pages/overview/overview",
+    "pages/accounts/accounts",
+    "pages/tags/tags",
+    "pages/tools/tools",
+    "pages/editor/editor"
+  ],
+  "window": {
+    "navigationBarTitleText": "基金持仓台",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f3f4f6",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#646974",
+    "selectedColor": "#076bcf",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/overview/overview",
+        "text": "持仓概况",
+        "iconPath": "assets/tabbar/overview.png",
+        "selectedIconPath": "assets/tabbar/overview-selected.png"
+      },
+      {
+        "pagePath": "pages/accounts/accounts",
+        "text": "所有账户",
+        "iconPath": "assets/tabbar/accounts.png",
+        "selectedIconPath": "assets/tabbar/accounts-selected.png"
+      },
+      {
+        "pagePath": "pages/tags/tags",
+        "text": "标签统计",
+        "iconPath": "assets/tabbar/tags.png",
+        "selectedIconPath": "assets/tabbar/tags-selected.png"
+      },
+      {
+        "pagePath": "pages/tools/tools",
+        "text": "工具",
+        "iconPath": "assets/tabbar/tools.png",
+        "selectedIconPath": "assets/tabbar/tools-selected.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

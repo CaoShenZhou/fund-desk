@@ -1,0 +1,45 @@
+.plan-tiles.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 24rpx 28rpx;
+  gap: 16rpx;
+}
+
+.tag-row {
+  padding: 24rpx 28rpx;
+  border-top: 1rpx solid #f0f2f5;
+}
+
+.tag-row:first-child {
+  border-top: 0;
+}
+
+.tag-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16rpx;
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.tag-row-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-row-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6rpx;
+  color: #646974;
+  font-size: 22rpx;
+}
+
+.tag-row-metrics {
+  display: flex;
+  gap: 28rpx;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+}

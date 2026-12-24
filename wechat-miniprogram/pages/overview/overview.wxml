@@ -1,0 +1,218 @@
+<view class="wrap">
+  <view class="header">
+    <view class="header-top">
+      <view>
+        <view class="header-title">持仓概况</view>
+        <view class="header-kicker">{{day}} · 人民币</view>
+      </view>
+      <text class="source-tag" bindtap="goTools">{{sourceLabel}}</text>
+    </view>
+    <view class="account-bar" wx:if="{{ready && !demo}}">
+      <picker mode="selector" range="{{accountNames}}" value="{{accountIndex}}" bindchange="accountChange">
+        <view class="account-picker">{{accountName}} ▾</view>
+      </picker>
+      <text class="inline" data-kind="new" bindtap="openEditor">新建账户</text>
+      <text class="inline" data-kind="rename" bindtap="openEditor">重命名</text>
+    </view>
+  </view>
+
+  <view class="notice notice-error" wx:if="{{!ready}}">
+    {{loadError || '正在读取本地持仓…'}}
+  </view>
+  <block wx:else>
+    <view class="notice notice-warn" wx:if="{{demo}}">
+      <text>示例持仓 · 仅用于浏览演示</text>
+      <text class="inline" bindtap="returnMy">返回我的持仓</text>
+    </view>
+    <view class="notice" wx:if="{{report && !demo}}">{{report}}</view>
+
+    <view class="action-row top-actions">
+      <button class="btn btn-sm" disabled="{{capturing}}" bindtap="capture">
+        {{capturing ? '正在生成…' : '页面截图'}}
+      </button>
+      <button class="btn btn-sm btn-primary" disabled="{{demo || refreshBusy || !summary.count}}" bindtap="refresh">
+        {{refreshBusy ? '正在刷新…' : '刷新净值'}}
+      </button>
+      <button class="btn btn-sm btn-primary" wx:if="{{!demo}}" data-kind="position" bindtap="openEditor">
+        + 添加基金
+      </button>
+    </view>
+
+    <view class="card primary-card">
+      <view class="stat-label">{{summary.mainLabel}}</view>
+      <view class="primary-value num">{{summary.valueText}}</view>
+      <view class="hint">{{summary.count ? summary.quoted + ' / ' + summary.count + ' 只已有净值' : '等待录入基金'}}</view>
+      <view class="cost-line">
+        <text class="stat-label">持仓总成本</text>
+        <text class="num">{{summary.costText}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="stat-grid">
+        <view class="stat">
+          <view class="stat-label">今日盈亏（估算）</view>
+          <view class="stat-value {{summary.dirToday}}">{{summary.todayText}}</view>
+          <view class="hint">{{summary.todayCount}}/{{summary.count}} 只计入</view>
+        </view>
+        <view class="stat">
+          <view class="stat-label">{{summary.profitLabel}}</view>
+          <view class="stat-value {{summary.dirProfit}}">{{summary.profitText}}</view>
+        </view>
+        <view class="stat">
+          <view class="stat-label">最新披露日市值变化</view>
+          <view class="stat-value {{summary.dirLatest}}">{{summary.latestText}}</view>
+          <view class="hint">{{summary.latestHint}}</view>
+        </view>
+        <view class="stat">
+          <view class="stat-label">持有收益率</view>
+          <view class="stat-value {{summary.dirRate}}">{{summary.rateText}}</view>
+          <view class="hint">按已有净值的持仓成本计算</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="panel-head">
+        <view>
+          <view class="panel-title">标签汇总</view>
+          <view class="sub">按成本占比</view>
+        </view>
+        <text class="inline" bindtap="goTags">查看标签明细 →</text>
+      </view>
+      <view class="ring-row">
+        <view class="ring" style="background: {{tagChart}}">
+          <view class="ring-inner"><strong>成本占比</strong></view>
+        </view>
+        <view class="legend">
+          <view class="tag-card" wx:for="{{tagCards}}" wx:key="tag">
+            <view class="tag-card-head">
+              <view class="tag-name"><text class="swatch" style="background: {{item.color}}"></text>{{item.label}}</view>
+              <text class="sub">{{item.shareText}}</text>
+            </view>
+            <view class="tag-card-line"><text class="sub">持仓成本</text><text class="num">{{item.costText}}</text></view>
+            <view class="tag-card-line"><text class="sub">持有净盈亏</text><text class="num {{item.dirProfit}}">{{item.profitText}}</text></view>
+            <view class="tag-card-line"><text class="sub">持有收益率</text><text class="num {{item.dirRate}}">{{item.rateText}}</text></view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="panel-head">
+        <view>
+          <view class="panel-title">资产分布</view>
+          <view class="sub">按已知市值计算</view>
+        </view>
+      </view>
+      <view class="ring-row">
+        <view class="ring" style="background: {{allocation.gradient}}">
+          <view class="ring-inner"><strong>{{allocation.quoted}}</strong><text>已有净值</text></view>
+        </view>
+        <view class="legend">
+          <view class="legend-line" wx:for="{{allocation.legend}}" wx:key="label">
+            <text class="swatch" style="background: {{item.color}}"></text>
+            <text class="legend-name">{{item.label}}</text>
+            <text class="legend-num num">{{item.percentText}}</text>
+          </view>
+          <view class="sub" wx:if="{{!allocation.legend.length}}">取得净值后显示各基金的市值占比。</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="panel-head">
+        <view>
+          <view class="panel-title">每日净值概况</view>
+          <view class="sub">按各基金最新披露日期</view>
+        </view>
+        <picker mode="selector" range="{{dailySortLabels}}" value="{{dailySortIndex}}" bindchange="dailySortChange">
+          <view class="mini-picker">排序 ▾</view>
+        </picker>
+      </view>
+      <view class="list-line" wx:for="{{daily}}" wx:key="code">
+        <text class="list-name">{{item.name}}</text>
+        <text class="list-date">{{item.date}}</text>
+        <text class="list-delta {{item.dir}}">{{item.deltaText}}</text>
+      </view>
+      <view class="empty" wx:if="{{!daily.length}}"><text>等待基金净值</text></view>
+    </view>
+
+    <view class="card">
+      <view class="panel-head">
+        <view>
+          <view class="panel-title">每日定投</view>
+          <view class="sub">按周一至周五计算，未扣除节假日。</view>
+        </view>
+        <text class="inline" wx:if="{{!demo}}" data-kind="plan" bindtap="openEditor">
+          {{plans.rows.length ? '设置定投' : '添加基金'}}
+        </text>
+      </view>
+      <view class="plan-tiles">
+        <view class="plan-tile"><view class="sub">每工作日合计</view><strong>{{plans.dailyText}}</strong></view>
+        <view class="plan-tile"><view class="sub">{{plans.todayLabel}}</view><strong>{{plans.todayText}}</strong></view>
+        <view class="plan-tile"><view class="sub">本月估算 · {{plans.weekdays}} 天</view><strong>{{plans.monthText}}</strong></view>
+      </view>
+      <view class="list-line" wx:for="{{plans.rows}}" wx:key="code">
+        <view class="plan-col">
+          <view class="list-name">{{item.name}}</view>
+          <view class="list-code">{{item.code}} · 每工作日 {{item.dailyText}}</view>
+        </view>
+        <text class="num">{{item.monthText}}</text>
+      </view>
+      <view class="empty" wx:if="{{!plans.rows.length}}"><text>选择一只已添加的基金，设置每个工作日的计划金额。</text></view>
+    </view>
+
+    <view class="card">
+      <view class="panel-head">
+        <view>
+          <view class="panel-title">基金明细</view>
+          <view class="sub">{{positions.length}} 只基金</view>
+        </view>
+      </view>
+      <view class="search-bar">
+        <input class="search-input" value="{{search}}" bindinput="searchInput" placeholder="搜索代码或基金名称" confirm-type="search" />
+        <picker mode="selector" range="{{sortLabels}}" value="{{sortIndex}}" bindchange="sortChange">
+          <view class="mini-picker">排序 ▾</view>
+        </picker>
+      </view>
+      <view class="pos-card" wx:for="{{positions}}" wx:key="code">
+        <view class="pos-top">
+          <view class="pos-title">
+            <view class="pos-name">{{item.name}}</view>
+            <view class="list-code">{{item.code}} · {{item.tagLabel}}</view>
+          </view>
+          <view class="pos-rate {{item.dirProfit}}">
+            <view class="num">{{item.rateText}}</view>
+            <view class="sub num">{{item.profitText}}</view>
+          </view>
+        </view>
+        <view class="pos-grid">
+          <view class="pos-cell"><text class="sub">持有份额</text><text class="num">{{item.sharesText}}</text></view>
+          <view class="pos-cell"><text class="sub">总成本</text><text class="num">{{item.costText}}</text></view>
+          <view class="pos-cell"><text class="sub">单位净值</text><text class="num">{{item.navText}}</text></view>
+          <view class="pos-cell"><text class="sub">持仓市值</text><text class="num">{{item.valueText}}</text></view>
+          <view class="pos-cell"><text class="sub">工作日定投</text><text class="num">{{item.dailyText}}</text></view>
+        </view>
+        <view class="pos-foot">
+          <text class="sub">{{item.navDate}} {{item.sourceText}}</text>
+          <view class="action-row" wx:if="{{!demo}}">
+            <text class="inline" data-code="{{item.code}}" data-kind="position" bindtap="openEditor">编辑</text>
+            <text class="inline" data-code="{{item.code}}" data-kind="nav" bindtap="openEditor">录净值</text>
+            <text class="inline" data-code="{{item.code}}" data-kind="plan" bindtap="openEditor">定投</text>
+          </view>
+        </view>
+      </view>
+      <view class="empty" wx:if="{{!positions.length}}">
+        <view class="empty-title">{{summary.count ? '没有匹配的基金' : '还没有持仓'}}</view>
+        <text>{{summary.count ? '可以换一个代码或名称搜索。' : '填写基金代码、持有份额与成本，或从工具页导入已有备份。'}}</text>
+        <button class="btn btn-primary btn-sm" wx:if="{{!summary.count && !demo}}" data-kind="position" bindtap="openEditor">添加第一只基金</button>
+      </view>
+    </view>
+
+    <view class="footer-note">今日盈亏按北京时间筛选今日披露且有上一期净值的基金，以当前份额乘以两期单位净值差估算。计算未计入买卖、现金分红和赎回费，场内 ETF 使用基金净值。</view>
+  </block>
+
+  <view class="toast" wx:if="{{message}}">{{message}}</view>
+  <canvas canvas-id="captureCanvas" class="capture-canvas"></canvas>
+</view>

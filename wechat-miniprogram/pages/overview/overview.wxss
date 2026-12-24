@@ -1,0 +1,113 @@
+.source-tag {
+  padding: 8rpx 18rpx;
+  border-radius: 24rpx;
+  background: #eaf3ff;
+  color: #076bcf;
+  font-size: 22rpx;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.top-actions {
+  padding: 0 4rpx 22rpx;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  padding: 0 28rpx 20rpx;
+}
+
+.search-input {
+  flex: 1;
+  min-height: 64rpx;
+  padding: 10rpx 22rpx;
+  border: 1rpx solid #e3e8ef;
+  border-radius: 32rpx;
+  background: #fbfcfe;
+  font-size: 24rpx;
+}
+
+.plan-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.pos-card {
+  margin: 0 24rpx 20rpx;
+  padding: 24rpx;
+  border: 1rpx solid #edf0f4;
+  border-radius: 22rpx;
+  background: #fcfdff;
+}
+
+.pos-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.pos-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.pos-name {
+  font-size: 28rpx;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pos-rate {
+  text-align: right;
+  flex: none;
+  font-size: 26rpx;
+  font-weight: 650;
+}
+
+.pos-rate .sub {
+  font-size: 22rpx;
+}
+
+.pos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14rpx 12rpx;
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #edf0f4;
+}
+
+.pos-cell {
+  display: flex;
+  flex-direction: column;
+  font-size: 25rpx;
+  min-width: 0;
+}
+
+.pos-cell .sub {
+  font-size: 21rpx;
+}
+
+.pos-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx dashed #edf0f4;
+}
+
+.capture-canvas {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 750px;
+  height: 4000px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}

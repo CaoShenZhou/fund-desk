@@ -1,0 +1,16 @@
+.tip {
+  padding: 0 28rpx 16rpx;
+}
+
+.form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  justify-content: flex-end;
+  padding: 24rpx 28rpx 32rpx;
+  border-top: 1rpx solid #f0f2f5;
+}
+
+.form-foot .btn {
+  min-width: 160rpx;
+}

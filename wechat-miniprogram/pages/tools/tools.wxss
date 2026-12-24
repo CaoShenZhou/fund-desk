@@ -1,0 +1,47 @@
+.tool-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 22rpx 28rpx;
+  border-top: 1rpx solid #f0f2f5;
+}
+
+.tool-item:first-child {
+  border-top: 0;
+}
+
+.tool-item > view {
+  flex: 1;
+  min-width: 0;
+}
+
+.tool-title {
+  font-size: 27rpx;
+  font-weight: 600;
+}
+
+.help {
+  padding: 4rpx 28rpx 28rpx;
+}
+
+.help-line {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+  padding: 16rpx 0;
+  border-top: 1rpx solid #f0f2f5;
+  font-size: 23rpx;
+  color: #4c525e;
+  line-height: 1.6;
+}
+
+.help-line:first-child {
+  border-top: 0;
+}
+
+.help-key {
+  font-size: 24rpx;
+  font-weight: 650;
+  color: #076bcf;
+}

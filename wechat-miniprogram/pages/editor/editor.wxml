@@ -1,0 +1,89 @@
+<view class="wrap">
+  <view class="header">
+    <view class="header-title">{{title}}</view>
+    <view class="header-kicker">{{day}} · {{accountName}}</view>
+  </view>
+
+  <view class="card">
+    <block wx:if="{{kind === 'new' || kind === 'rename'}}">
+      <view class="field">
+        <text class="field-label">账户名称</text>
+        <input class="input" value="{{f.accountName}}" data-field="accountName" bindinput="inputChange" maxlength="40" placeholder="姓名或昵称" />
+      </view>
+    </block>
+
+    <block wx:elif="{{kind === 'position'}}">
+      <view class="field">
+        <text class="field-label">基金代码</text>
+        <input class="input" value="{{f.code}}" data-field="code" bindinput="inputChange" maxlength="6" disabled="{{isEdit}}" type="number" placeholder="例如 000051" />
+      </view>
+      <view class="field">
+        <text class="field-label">基金名称（选填）</text>
+        <input class="input" value="{{f.name}}" data-field="name" bindinput="inputChange" maxlength="100" placeholder="联网后可自动获取" />
+      </view>
+      <view class="field">
+        <text class="field-label">持有份额</text>
+        <input class="input" value="{{f.shares}}" data-field="shares" bindinput="inputChange" type="digit" placeholder="例如 10000" />
+      </view>
+      <view class="field">
+        <text class="field-label">成本类型</text>
+        <picker mode="selector" range="{{costModes}}" value="{{costModeIndex}}" bindchange="costModeChange">
+          <view class="picker-field"><text>{{costModeText}}</text><text class="picker-arrow">▾</text></view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">{{costModeIndex === 1 ? '每份成本（元）' : '总成本（元）'}}</text>
+        <input class="input" value="{{f.cost}}" data-field="cost" bindinput="inputChange" type="digit" placeholder="输入金额" />
+      </view>
+      <view class="field">
+        <text class="field-label">标签</text>
+        <picker mode="selector" range="{{tagNames}}" value="{{tagIndex}}" bindchange="tagChange">
+          <view class="picker-field"><text>{{tagText}}</text><text class="picker-arrow">▾</text></view>
+        </picker>
+      </view>
+      <view class="hint tip" wx:if="{{totalCostHint}}">{{totalCostHint}}</view>
+    </block>
+
+    <block wx:elif="{{kind === 'nav'}}">
+      <view class="field">
+        <text class="field-label">单位净值（元）</text>
+        <input class="input" value="{{f.nav}}" data-field="nav" bindinput="inputChange" type="digit" placeholder="例如 1.2345" />
+      </view>
+      <view class="field">
+        <text class="field-label">净值日期</text>
+        <picker mode="date" value="{{f.date}}" end="{{day}}" bindchange="dateChange">
+          <view class="picker-field"><text>{{f.date}}</text><text class="picker-arrow">▾</text></view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">上一披露日单位净值（选填）</text>
+        <input class="input" value="{{f.previous}}" data-field="previous" bindinput="inputChange" type="digit" placeholder="用于估算今日盈亏" />
+      </view>
+    </block>
+
+    <block wx:elif="{{kind === 'plan'}}">
+      <view class="field">
+        <text class="field-label">基金</text>
+        <picker mode="selector" range="{{positionOptions}}" value="{{positionIndex}}" bindchange="planCodeChange">
+          <view class="picker-field"><text>{{positionText}}</text><text class="picker-arrow">▾</text></view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">每个工作日定投金额（元）</text>
+        <input class="input" value="{{f.amount}}" data-field="amount" bindinput="inputChange" type="digit" placeholder="例如 10" />
+      </view>
+      <view class="hint tip">填 0 可关闭这只基金的计划。</view>
+    </block>
+
+    <view class="notice notice-error" wx:if="{{error}}">{{error}}</view>
+
+    <view class="form-foot">
+      <button class="btn btn-danger btn-sm" wx:if="{{kind === 'position' && isEdit}}" disabled="{{saving}}" bindtap="removePosition">删除持仓</button>
+      <button class="btn btn-danger btn-sm" wx:if="{{kind === 'nav' && hasQuote}}" disabled="{{saving}}" bindtap="clearNav">清除净值</button>
+      <button class="btn btn-sm" disabled="{{saving}}" bindtap="goBack">取消</button>
+      <button class="btn btn-primary btn-sm" disabled="{{saving}}" bindtap="submit">
+        {{saving ? '保存中…' : submitLabel}}
+      </button>
+    </view>
+  </view>
+</view>

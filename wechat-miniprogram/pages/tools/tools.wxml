@@ -1,0 +1,98 @@
+<view class="wrap">
+  <view class="header">
+    <view class="header-title">工具与设置</view>
+    <view class="header-kicker">{{day}} · 数据仅保存在本机微信</view>
+  </view>
+
+  <view class="card">
+    <view class="panel-head">
+      <view>
+        <view class="panel-title">净值来源</view>
+        <view class="sub">自动模式优先天天基金，失败或净值较早时补查新浪财经</view>
+      </view>
+    </view>
+    <view class="field">
+      <picker mode="selector" range="{{sourceLabels}}" value="{{sourceIndex}}" bindchange="sourceChange">
+        <view class="picker-field"><text>{{sourceLabel}}</text><text class="picker-arrow">▾</text></view>
+      </picker>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="panel-head">
+      <view>
+        <view class="panel-title">备份与导入</view>
+        <view class="sub">当前 {{accountCount}} 个账户 · 本账户 {{positionCount}} 只基金</view>
+      </view>
+    </view>
+    <view class="tool-list">
+      <view class="tool-item">
+        <view>
+          <view class="tool-title">导出全部账户</view>
+          <view class="sub">复制完整账户备份 JSON 到剪贴板</view>
+        </view>
+        <button class="btn btn-sm" data-all="true" bindtap="exportBackup">复制</button>
+      </view>
+      <view class="tool-item">
+        <view>
+          <view class="tool-title">导出「{{accountName}}」</view>
+          <view class="sub">复制当前账户持仓备份 JSON</view>
+        </view>
+        <button class="btn btn-sm" data-all="false" bindtap="exportBackup">复制</button>
+      </view>
+      <view class="tool-item">
+        <view>
+          <view class="tool-title">导入备份文件</view>
+          <view class="sub">从微信聊天记录选择 JSON 备份文件</view>
+        </view>
+        <button class="btn btn-sm" bindtap="chooseImport">选择文件</button>
+      </view>
+      <view class="tool-item">
+        <view>
+          <view class="tool-title">从剪贴板导入</view>
+          <view class="sub">粘贴已复制的备份 JSON 内容</view>
+        </view>
+        <button class="btn btn-sm" bindtap="clipboardImport">导入</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="panel-head">
+      <view>
+        <view class="panel-title">页面与视图</view>
+      </view>
+    </view>
+    <view class="tool-list">
+      <view class="tool-item">
+        <view>
+          <view class="tool-title">{{demo ? '返回我的持仓' : '查看示例'}}</view>
+          <view class="sub">浏览演示持仓，不影响真实数据</view>
+        </view>
+        <button class="btn btn-sm" bindtap="toggleDemo">{{demo ? '返回' : '查看'}}</button>
+      </view>
+      <view class="tool-item">
+        <view>
+          <view class="tool-title">页面截图</view>
+          <view class="sub">生成持仓概况长图，可长按保存</view>
+        </view>
+        <button class="btn btn-sm" bindtap="goCapture">前往</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="panel-head">
+      <view class="panel-title">联网刷新与数据说明</view>
+    </view>
+    <view class="help">
+      <view class="help-line"><text class="help-key">合法域名</text><text>在微信公众平台「开发管理 → 开发设置 → 服务器域名」中，将 https://fund.eastmoney.com 与 https://stock.finance.sina.com.cn 加入 request 合法域名。开发调试时也可在开发版勾选「不校验合法域名」。</text></view>
+      <view class="help-line"><text class="help-key">数据存放</text><text>持仓、账户与净值均保存在当前微信的小程序本地存储中，不上传服务器。卸载小程序或清除缓存前请先导出备份。</text></view>
+      <view class="help-line"><text class="help-key">跨端迁移</text><text>与 Chrome 扩展使用相同的 version: 1 备份格式，可通过剪贴板或微信文件互导。Go 本地版的 data/holdings.json 为 version: 2，暂不能直接导入（与 Chrome 扩展一致）。</text></view>
+      <view class="help-line"><text class="help-key">离线可用</text><text>断网时仍可管理持仓和手动录入净值；自动刷新暂不支持货币基金万份收益及外币份额。</text></view>
+    </view>
+  </view>
+
+  <view class="footer-note">基金持仓台 · 微信小程序版</view>
+  <view class="toast" wx:if="{{message}}">{{message}}</view>
+</view>
