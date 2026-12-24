@@ -22,23 +22,16 @@
     <view class="panel-head">
       <view>
         <view class="panel-title">备份与导入</view>
-        <view class="sub">当前 {{accountCount}} 个账户 · 本账户 {{positionCount}} 只基金</view>
+        <view class="sub">共 {{accountCount}} 个账户 · {{positionCount}} 笔持仓</view>
       </view>
     </view>
     <view class="tool-list">
       <view class="tool-item">
         <view>
           <view class="tool-title">导出全部账户</view>
-          <view class="sub">复制完整账户备份 JSON 到剪贴板</view>
+          <view class="sub">生成一个 JSON 文件，通过微信分享</view>
         </view>
-        <button class="btn btn-sm" data-all="true" bindtap="exportBackup">复制</button>
-      </view>
-      <view class="tool-item">
-        <view>
-          <view class="tool-title">导出「{{accountName}}」</view>
-          <view class="sub">复制当前账户持仓备份 JSON</view>
-        </view>
-        <button class="btn btn-sm" data-all="false" bindtap="exportBackup">复制</button>
+        <button class="btn btn-sm" bindtap="exportBackup">导出</button>
       </view>
       <view class="tool-item">
         <view>
@@ -46,6 +39,13 @@
           <view class="sub">从微信聊天记录选择 JSON 备份文件</view>
         </view>
         <button class="btn btn-sm" bindtap="chooseImport">选择文件</button>
+      </view>
+      <view class="tool-item">
+        <view>
+          <view class="tool-title">复制备份</view>
+          <view class="sub">复制全部账户的 JSON 到剪贴板</view>
+        </view>
+        <button class="btn btn-sm" bindtap="copyBackup">复制</button>
       </view>
       <view class="tool-item">
         <view>
@@ -88,7 +88,7 @@
     <view class="help">
       <view class="help-line"><text class="help-key">合法域名</text><text>在微信公众平台「开发管理 → 开发设置 → 服务器域名」中，将 https://fund.eastmoney.com 与 https://stock.finance.sina.com.cn 加入 request 合法域名。开发调试时也可在开发版勾选「不校验合法域名」。</text></view>
       <view class="help-line"><text class="help-key">数据存放</text><text>持仓、账户与净值均保存在当前微信的小程序本地存储中，不上传服务器。卸载小程序或清除缓存前请先导出备份。</text></view>
-      <view class="help-line"><text class="help-key">跨端迁移</text><text>与 Chrome 扩展使用相同的 version: 1 备份格式，可通过剪贴板或微信文件互导。Go 本地版的 data/holdings.json 为 version: 2，暂不能直接导入（与 Chrome 扩展一致）。</text></view>
+      <view class="help-line"><text class="help-key">跨端迁移</text><text>小程序、Chrome 扩展和本地版共用一个全账户 JSON 备份。确认导入后会覆盖当前全部账户和持仓。</text></view>
       <view class="help-line"><text class="help-key">离线可用</text><text>断网时仍可管理持仓和手动录入净值；自动刷新暂不支持货币基金万份收益及外币份额。</text></view>
     </view>
   </view>

@@ -9,10 +9,11 @@
     </view>
     <view class="account-bar" wx:if="{{ready && !demo}}">
       <picker mode="selector" range="{{accountNames}}" value="{{accountIndex}}" bindchange="accountChange">
-        <view class="account-picker">{{accountName}} ▾</view>
+        <view class="account-picker"><text class="account-name">{{accountName}}</text> ▾</view>
       </picker>
       <text class="inline" data-kind="new" bindtap="openEditor">新建账户</text>
       <text class="inline" data-kind="rename" bindtap="openEditor">重命名</text>
+      <text wx:if="{{accountId !== 'default'}}" class="inline inline-danger" bindtap="deleteAccount">删除账户</text>
     </view>
   </view>
 
@@ -206,7 +207,9 @@
       <view class="empty" wx:if="{{!positions.length}}">
         <view class="empty-title">{{summary.count ? '没有匹配的基金' : '还没有持仓'}}</view>
         <text>{{summary.count ? '可以换一个代码或名称搜索。' : '填写基金代码、持有份额与成本，或从工具页导入已有备份。'}}</text>
-        <button class="btn btn-primary btn-sm" wx:if="{{!summary.count && !demo}}" data-kind="position" bindtap="openEditor">添加第一只基金</button>
+        <view class="empty-action" wx:if="{{!summary.count && !demo}}">
+          <button class="btn btn-primary btn-sm" data-kind="position" bindtap="openEditor">添加第一只基金</button>
+        </view>
       </view>
     </view>
 

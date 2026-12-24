@@ -115,6 +115,7 @@ Page({
 
   render() {
     const model = View.loadModel()
+    this.accountGeneration = model.db.generation
     const demo = Store.readSettings().demo === true
     const day = model.day
     const positions = demo ? P.demoPositions(day) : model.positions
@@ -171,6 +172,35 @@ Page({
     Store.writeSettings({ activeAccount: account.id, demo: false })
     this.setData({ demo: false, report: '' })
     this.render()
+  },
+
+  deleteAccount() {
+    const target = this.data.accounts[this.data.accountIndex]
+    if (this.data.demo || !target || target.id === 'default') return
+    const generation = this.accountGeneration
+    const count = target.portfolio.positions.length
+    const detail = count ? '该账户的 ' + count + ' 笔持仓及定投计划将一并删除。' : '该账户暂无持仓。'
+    wx.showModal({
+      title: '删除账户',
+      content: '确定删除账户「' + target.name + '」？' + detail + '此操作无法撤销。',
+      confirmText: '删除',
+      confirmColor: '#c42236',
+      success: (res) => {
+        if (!res.confirm) return
+        try {
+          Store.updateStore((latest) => Store.removeAccount(latest, target, generation))
+        } catch (e) {
+          this.notify('删除失败 · ' + e.message)
+          this.render()
+          return
+        }
+        this.nextRefresh.delete(target.id)
+        Store.writeSettings({ activeAccount: 'default', pendingRefresh: '' })
+        this.setData({ search: '', report: '' })
+        this.render()
+        this.notify('已删除账户「' + target.name + '」')
+      },
+    })
   },
 
   openEditor(e) {

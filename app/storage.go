@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -35,6 +36,8 @@ var errWriteBusy = errors.New("数据文件正在写入，请稍后再试")
 var errDataDirectoryInUse = errors.New("这个数据目录已被另一个基金持仓台实例使用，请先停止另一种启动方式")
 
 var errAccountMissing = errors.New("找不到该投资账户")
+
+var errAccountChanged = errors.New("账户名称或持仓已更新，请核对后重新删除")
 
 type quote struct {
 	NAV      float64     `json:"nav"`
@@ -91,8 +94,8 @@ func newPortfolio() portfolio {
 	return portfolio{Version: 1, Positions: []position{}, Revision: &revision}
 }
 
-func legacyHoldings(p portfolio) holdingsFile {
-	return holdingsFile{Version: 1, Accounts: []investorAccount{{
+func defaultHoldings(p portfolio) holdingsFile {
+	return holdingsFile{Version: 2, Accounts: []investorAccount{{
 		accountInfo: accountInfo{ID: defaultAccountID, Name: defaultAccountName}, Portfolio: p,
 	}}}
 }
@@ -270,7 +273,7 @@ func (s *portfolioStore) initialize() error {
 	if _, err := s.readFile(); !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	return s.writeFile(legacyHoldings(newPortfolio()))
+	return s.writeFile(defaultHoldings(newPortfolio()))
 }
 
 func (s *portfolioStore) read(id string) (holdingsSnapshot, error) {
@@ -319,7 +322,7 @@ func (s *portfolioStore) readFile() (holdingsFile, error) {
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return f, fmt.Errorf("holdings.json 格式无效，原文件已保留: %w", err)
 		}
-		f = legacyHoldings(p)
+		f = defaultHoldings(p)
 	case 2:
 	default:
 		return f, fmt.Errorf("holdings.json 版本无效，原文件已保留")
@@ -390,10 +393,28 @@ func (s *portfolioStore) saveAccount(id, name string) (accountInfo, error) {
 			}
 			account.Name = name
 		}
-		f.Version = 2
 		return true, nil
 	})
 	return info, err
+}
+
+func (s *portfolioStore) deleteAccount(id, name string, revision int64) error {
+	if id == defaultAccountID {
+		return inputError("不能删除默认账户")
+	}
+	return s.update(func(f *holdingsFile) (bool, error) {
+		for i, account := range f.Accounts {
+			if account.ID != id {
+				continue
+			}
+			if account.Name != name || *account.Portfolio.Revision != revision {
+				return false, errAccountChanged
+			}
+			f.Accounts = slices.Delete(f.Accounts, i, i+1)
+			return true, nil
+		}
+		return false, errAccountMissing
+	})
 }
 
 func (s *portfolioStore) update(edit func(*holdingsFile) (bool, error)) error {
@@ -425,11 +446,7 @@ func (s *portfolioStore) writeFile(f holdingsFile) error {
 	encoder := json.NewEncoder(temp)
 	encoder.SetIndent("", "  ")
 	encoder.SetEscapeHTML(false)
-	var data any = f
-	if f.Version == 1 {
-		data = f.Accounts[0].Portfolio
-	}
-	if err := encoder.Encode(data); err != nil {
+	if err := encoder.Encode(f); err != nil {
 		_ = temp.Close()
 		return err
 	}

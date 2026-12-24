@@ -267,6 +267,9 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
   .tag-total .plan-tile:nth-child(3){border-left:0}
 }
 @media(max-width:480px){
+  .top>div:first-child,.account-picker,.account-picker select{min-width:0}
+  .account-controls{flex-wrap:nowrap;gap:2px}
+  .account-controls .inline{padding-inline:4px}
   .form-grid{grid-template-columns:minmax(0,1fr);gap:11px}
   dialog{padding:19px}
 }
@@ -275,7 +278,6 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
 @media(max-width:395px){
   .stat-label .icon,.actions .btn:not(.primary) .icon{display:none}
   .actions .btn{padding-inline:10px}
-  .account-controls{gap:2px}
   .account-picker select{max-width:152px}
   .plan-summary{margin-inline:9px}
   .daily-line .sub{flex-basis:70px;font-size:11px}
@@ -313,7 +315,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
     </label>
     <div class="side-bottom">
       <button class="side-btn" id="demoToggle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span class="action-name" id="demoText">查看示例</span></button>
-      <button class="side-btn" id="export"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></svg><span class="action-name">导出备份</span></button>
+      <button class="side-btn" id="export"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></svg><span class="action-name">导出全部账户</span></button>
       <button class="side-btn" id="import"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M3 15v3q0 3 3 3h12q3 0 3-3v-3"/></svg><span class="action-name">导入备份</span></button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
@@ -424,6 +426,7 @@ dialog::backdrop{background:#11274438;backdrop-filter:blur(6px)}
           <label class="account-picker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM15.5 9a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0ZM5 19c2-6 12-6 14 0"/></svg><select id="accountSelect" aria-label="投资账户" disabled><option>正在加载…</option></select></label>
           <button class="inline" id="newAccount" type="button" disabled>新建账户</button>
           <button class="inline" id="renameAccount" type="button" disabled>重命名</button>
+          <button class="inline red" id="deleteAccount" type="button" hidden>删除账户</button>
         </div>
       </div>
       <div class="top-tools">
@@ -1079,16 +1082,18 @@ function renderOverviewStatus() {
 }
 async function loadOverview() {
   if (!online || overviewLoading || overviewRefreshing) return;
+  const generation = portfolioGeneration;
   overviewLoading = true;
   renderOverviewStatus();
   try {
     const response = await fetch("/api/overview",{cache:"no-store",signal:AbortSignal.timeout(8000)});
     const snapshot = await response.json();
+    if (generation !== portfolioGeneration) return;
     if (!response.ok) throw Error(snapshot.error || "读取失败。");
     acceptOverview(snapshot);
     overviewError = "";
   } catch (error) {
-    overviewError = "读取账户总览失败 · " + error.message;
+    if (generation === portfolioGeneration) overviewError = "读取账户总览失败 · " + error.message;
   } finally {
     overviewLoading = false;
     renderOverviewStatus();
@@ -1117,6 +1122,7 @@ async function refreshAllAccounts() {
   } finally {
     overviewRefreshing = false;
     renderOverviewStatus();
+    renderAccountControls();
     if (!showingAggregate()) {
       render();
       updateVisiblePage();
@@ -1333,9 +1339,11 @@ function renderAccountControls() {
   if (accounts.length) $("accountSelect").value = accountID;
   $("newAccount").disabled = serverRevision === null || controlsDisabled;
   $("renameAccount").disabled = serverRevision === null || controlsDisabled;
+  $("deleteAccount").hidden = accountID === defaultAccountID || serverRevision === null;
+  $("deleteAccount").disabled = controlsDisabled || overviewRefreshing;
+  $("export").disabled = $("import").disabled = !online || demo || controlsDisabled || overviewRefreshing;
 }
 function render() {
-  const allAccounts = showingAggregate();
   const day = localDay();
   const positions = demo ? demoPositions(day) : state.positions;
   const quoted = positions.filter(p => p.quote);
@@ -1350,10 +1358,6 @@ function render() {
   $("syncNotice").classList.toggle("warn",Boolean(storageError.startsWith("读取") || refreshReport.includes("未能")));
   $("add").disabled = demo || serverRevision === null;
   $("emptyAdd").disabled = serverRevision === null;
-  $("export").hidden = allAccounts;
-  $("import").hidden = allAccounts;
-  $("export").disabled = demo || serverRevision === null;
-  $("import").disabled = demo || serverRevision === null;
   $("screenshot").disabled = takingScreenshot || (!demo && serverRevision === null);
   $("refresh").hidden = !online;
   $("refresh").disabled = demo || refreshing || overviewRefreshing || !positions.length;
@@ -1365,8 +1369,8 @@ function render() {
   drawPositions(positions);
   renderOverviewStatus();
 }
-function switchAccount(id) {
-  if (id === accountID || saving || namingAccount) {
+function switchAccount(id, force = false) {
+  if ((!force && id === accountID) || saving || namingAccount) {
     renderAccountControls();
     return;
   }
@@ -1396,6 +1400,40 @@ function openAccountDialog(rename) {
 $("accountSelect").onchange = event => switchAccount(event.target.value);
 $("newAccount").onclick = () => openAccountDialog(false);
 $("renameAccount").onclick = () => openAccountDialog(true);
+$("deleteAccount").onclick = async () => {
+  if (demo || accountID === defaultAccountID || serverRevision === null || saving || namingAccount || overviewRefreshing) return;
+  const id = accountID;
+  const name = accountName();
+  const count = state.positions.length;
+  const detail = count ? `该账户的 ${count} 笔持仓及定投计划将一并删除。` : "该账户暂无持仓。";
+  if (!confirm(`确定删除账户「${name}」？\n${detail}此操作无法撤销。`)) return;
+  saving = true;
+  loading = null;
+  renderAccountControls();
+  let failure;
+  try {
+    const response = await fetch("/api/accounts?account=" + encodeURIComponent(id),{
+      method:"DELETE",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name,revision:serverRevision}),signal:AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw Error((await response.json()).error || "无法删除账户。");
+  } catch (error) {
+    failure = error;
+  } finally {
+    saving = false;
+    renderAccountControls();
+  }
+  if (failure) {
+    await loadPortfolio();
+    toast("删除失败 · " + failure.message);
+    return;
+  }
+  updateAccounts(accounts.filter(entry => entry.id !== id));
+  switchAccount(defaultAccountID);
+  overviewReport = "";
+  loadOverview();
+  toast(`已删除账户「${name}」`);
+};
 $("accountDialog").addEventListener("cancel",event => {
   if (namingAccount) event.preventDefault();
 });
@@ -1769,31 +1807,57 @@ $("screenshot").onclick = async () => {
   }
 };
 
-$("export").onclick = () => {
-  downloadFile(new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),"基金持仓备份-" + accountName() + "-" + localDay() + ".json");
-  toast("已生成持仓备份");
+async function readBackup() {
+  const response = await fetch("/api/backup",{cache:"no-store",signal:AbortSignal.timeout(10000)});
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || "读取账户失败。");
+  return {data,tag:response.headers.get("ETag")};
+}
+$("export").onclick = async () => {
+  try {
+    const {data} = await readBackup();
+    downloadFile(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"基金持仓备份-全部账户-" + localDay() + ".json");
+    toast(`已导出 ${data.accounts.length} 个账户`);
+  } catch (error) {
+    toast("导出失败 · " + error.message);
+  }
 };
 $("import").onclick = () => $("importFile").click();
 $("importFile").onchange = async event => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
-  const generation = portfolioGeneration;
-  const revision = serverRevision;
   try {
-    if (file.size > 2_000_000) throw Error("备份文件过大。");
-    const next = cleanState(JSON.parse(await file.text()));
-    if (generation !== portfolioGeneration || demo) throw Error("页面已切换，请在目标账户重新导入。");
-    if (state.positions.length && !confirm(`用备份中的 ${next.positions.length} 只基金替换「${accountName()}」的 ${state.positions.length} 只现有基金？`)) return;
-    await commit(next,revision);
-    portfolioGeneration++;
-    refreshing = null;
-    refreshReport = "";
-    $("search").value = "";
+    if (file.size > 16 * 1024 * 1024) throw Error("备份超过 16 MB。");
+    const backup = JSON.parse(await file.text());
+    if (backup?.version !== 2 || !Array.isArray(backup.accounts) || !backup.accounts.length || backup.accounts.length > 50) {
+      throw Error("请选择新版的全部账户 JSON 备份。");
+    }
+    const {data,tag} = await readBackup();
+    if ($("import").disabled) throw Error("页面状态已变化，请稍后重试。");
+    if (!confirm(`用备份中的 ${backup.accounts.length} 个账户替换本地全部 ${data.accounts.length} 个账户？此操作会覆盖现有持仓。`)) return;
+    saving = true;
+    loading = null;
     render();
-    toast(`已导入 ${next.positions.length} 只基金`);
+    try {
+      const response = await fetch("/api/backup",{
+        method:"PUT",headers:{"Content-Type":"application/json","If-Match":tag},
+        body:JSON.stringify(backup)
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || "保存备份失败。");
+      overviewReport = overviewError = "";
+      acceptOverview(result);
+    } finally {
+      saving = false;
+      renderAccountControls();
+      renderOverviewStatus();
+    }
+    switchAccount(defaultAccountID,true);
+    lastSync = Date.now();
+    toast(`已导入 ${backup.accounts.length} 个账户`);
   } catch (error) {
-    toast("导入失败 · " + error.message);
+    toast("导入失败 · " + (error instanceof SyntaxError ? "备份不是有效的 JSON 文件。" : error.message));
   }
 };
 $("migrate").onclick = async () => {

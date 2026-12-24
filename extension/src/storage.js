@@ -3,7 +3,7 @@ import { cleanState } from './portfolio.js'
 export const storageKey = 'fundDesk'
 export function emptyFile() {
   return {
-    version: 1,
+    version: 2,
     accounts: [{ id: 'default', name: '默认账户', portfolio: { version: 1, revision: 0, positions: [] } }],
   }
 }
@@ -17,9 +17,9 @@ export function cleanAccountName(value, accounts, ownId) {
 }
 
 export function cleanFile(input) {
-  if (input?.version !== 1 || !Array.isArray(input.accounts) || input.accounts.length > 50) {
-    throw Error('账户文件无效，最多支持 50 个账户。')
-  }
+  if (input?.version !== 2 || !Array.isArray(input.accounts))
+    throw Error('请选择新版的全部账户 JSON 备份。')
+  if (input.accounts.length > 50) throw Error('最多支持 50 个账户。')
   const ids = new Set()
   const accounts = []
   for (const account of input.accounts) {
@@ -33,7 +33,7 @@ export function cleanFile(input) {
     accounts.push({ id: account.id, name, portfolio: { ...portfolio, revision } })
   }
   if (!ids.has('default')) throw Error('备份缺少默认账户。')
-  return { version: 1, accounts }
+  return { version: 2, accounts }
 }
 
 export async function readStore() {
@@ -54,6 +54,21 @@ export function updateStore(edit) {
 }
 
 export const conflict = '持仓已在另一页面更新，请关闭窗口并核对最新数据。'
+
+export function removeAccount(db, target, generation) {
+  if (target.id === 'default') throw Error('不能删除默认账户。')
+  const accounts = db.file.accounts
+  const index = accounts.findIndex((a) => a.id === target.id)
+  const current = accounts[index]
+  if (
+    db.generation !== generation ||
+    !current ||
+    current.name !== target.name ||
+    current.portfolio.revision !== target.portfolio.revision
+  ) throw Error('账户或持仓已更新，请核对后重新删除。')
+  accounts.splice(index, 1)
+}
+
 export function setPositions(account, positions) {
   const revision = account.portfolio.revision + 1
   if (!Number.isSafeInteger(revision)) throw Error('保存版本号已达到上限。')

@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue
 import AccountView from './AccountView.vue'
 import AggregateView from './AggregateView.vue'
 import Editor from './Editor.vue'
-import { cleanState, demoPositions, localDay, navProviderLabels } from './portfolio.js'
+import { demoPositions, localDay, navProviderLabels } from './portfolio.js'
 import {
   storageKey,
   readStore,
@@ -11,6 +11,7 @@ import {
   emptyFile,
   cleanFile,
   cleanAccountName,
+  removeAccount,
   replacePortfolio,
   conflict,
 } from './storage.js'
@@ -24,7 +25,8 @@ const accountId = ref(localStorage.getItem('activeAccount') || 'default')
 const savedSource = localStorage.getItem('navSource')
 const source = ref(Object.hasOwn(navProviderLabels, savedSource) ? savedSource : 'auto')
 const account = computed(
-  () => db.value.file.accounts.find((a) => a.id === accountId.value) ?? db.value.file.accounts[0]
+  () => db.value.file.accounts.find((a) => a.id === accountId.value) ??
+    db.value.file.accounts.find((a) => a.id === 'default')
 )
 const labels = {
   'all-accounts': '所有账户总览',
@@ -67,6 +69,22 @@ function select(id) {
   localStorage.setItem('activeAccount', id)
   demo.value = false
   report.value = ''
+}
+async function deleteAccount() {
+  const target = account.value
+  if (!ready.value || demo.value || target.id === 'default') return
+  const generation = db.value.generation
+  const count = target.portfolio.positions.length
+  const detail = count ? `该账户的 ${count} 笔持仓及定投计划将一并删除。` : '该账户暂无持仓。'
+  if (!confirm(`确定删除账户「${target.name}」？\n${detail}此操作无法撤销。`)) return
+  try {
+    db.value = await updateStore((latest) => removeAccount(latest, target, generation))
+    nextRefresh.delete(target.id)
+    select('default')
+    notify(`已删除账户「${target.name}」`)
+  } catch (e) {
+    notify('删除失败 · ' + e.message)
+  }
 }
 function accountStamp(a = account.value) {
   return { id: a.id, revision: a.portfolio.revision, generation: db.value.generation }
@@ -190,48 +208,31 @@ function toggleDemo() {
   if (aggregate.value) location.hash = '#overview'
 }
 function downloadBackup() {
-  const all = aggregate.value
-  const data = all ? db.value.file : { version: 1, positions: account.value.portfolio.positions }
-  const label = all ? '全部账户' : account.value.name
+  const data = { version: 2, accounts: db.value.file.accounts }
   downloadFile(
     new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-    '基金持仓备份-' + safeName(label) + '-' + day.value + '.json'
+    '基金持仓备份-全部账户-' + day.value + '.json'
   )
 }
 async function importFile(event) {
   const file = event.target.files[0]
   event.target.value = ''
   if (!file || !ready.value || demo.value) return
-  const target = accountStamp()
   const token = db.value.token
   try {
     if (file.size > 16 * 1024 * 1024) throw Error('备份超过 16 MB。')
-    const raw = JSON.parse(await file.text())
-    if (Array.isArray(raw?.accounts)) {
-      const imported = cleanFile(raw)
-      if (!confirm('用备份中的 ' + imported.accounts.length + ' 个账户替换扩展内的全部账户？')) return
-      db.value = await updateStore((latest) => {
-        if (latest.token !== token) throw Error(conflict)
-        latest.file = imported
-        latest.generation = crypto.randomUUID()
-      })
-      select('default')
-    } else {
-      const portfolio = cleanState(raw)
-      if (account.value.id !== target.id || demo.value) throw Error('账户已切换，请重新导入。')
-      if (
-        (aggregate.value || account.value.portfolio.positions.length) &&
-        !confirm(
-          '用备份中的 ' + portfolio.positions.length + ' 只基金替换「' + account.value.name + '」的持仓？'
-        )
-      )
-        return
-      db.value = await updateStore((latest) => replacePortfolio(latest, target, portfolio.positions))
-    }
-    report.value = ''
-    notify('持仓备份已导入')
+    const imported = cleanFile(JSON.parse(await file.text()))
+    const count = imported.accounts.length
+    if (!confirm(`用备份中的 ${count} 个账户替换扩展内全部 ${db.value.file.accounts.length} 个账户？此操作会覆盖现有持仓。`)) return
+    db.value = await updateStore((latest) => {
+      if (latest.token !== token) throw Error(conflict)
+      latest.file = imported
+      latest.generation = crypto.randomUUID()
+    })
+    select('default')
+    notify(`已导入 ${count} 个账户`)
   } catch (e) {
-    notify('导入失败 · ' + e.message)
+    notify('导入失败 · ' + (e instanceof SyntaxError ? '备份不是有效的 JSON 文件。' : e.message))
   }
 }
 function safeName(name) {
@@ -251,7 +252,9 @@ async function capture() {
   }
 }
 function storageChanged(changes, area) {
-  if (area === 'local' && changes[storageKey]?.newValue) db.value = changes[storageKey].newValue
+  if (area !== 'local' || !changes[storageKey]?.newValue) return
+  db.value = changes[storageKey].newValue
+  if (accountId.value !== account.value.id) select(account.value.id)
 }
 async function load() {
   try {
@@ -364,7 +367,7 @@ onUnmounted(() => {
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3" />
           </svg>
-          <span class="action-name">{{ aggregate ? '导出全部账户' : '导出备份' }}</span>
+          <span class="action-name">导出全部账户</span>
         </button>
         <button class="side-btn" :disabled="!ready || demo" @click="fileInput.click()">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -394,6 +397,7 @@ onUnmounted(() => {
             </label>
             <button class="inline" @click="edit('new')">新建账户</button>
             <button class="inline" @click="edit('rename')">重命名</button>
+            <button v-if="account.id !== 'default'" class="inline red" @click="deleteAccount">删除账户</button>
           </div>
         </div>
         <div v-if="ready" class="top-tools">

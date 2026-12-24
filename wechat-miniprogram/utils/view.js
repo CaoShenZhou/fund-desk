@@ -8,7 +8,7 @@ function loadModel() {
   const settings = Store.readSettings()
   const day = P.localDay()
   const accountId = settings.activeAccount || 'default'
-  const account = db.file.accounts.find((a) => a.id === accountId) || db.file.accounts[0]
+  const account = db.file.accounts.find((a) => a.id === accountId) || db.file.accounts.find((a) => a.id === 'default')
   const savedSource = settings.navSource || ''
   const source = P.hasOwn(P.navProviderLabels, savedSource) ? savedSource : 'auto'
   return {
@@ -243,34 +243,17 @@ function buildTagRows(accounts, day, filter, sortValue = '') {
   return { rows, all, count: filtered.length, total: S.summarize(all, day) }
 }
 
-function exportPayload(db, accountId, all) {
-  const account = db.file.accounts.find((a) => a.id === accountId) || db.file.accounts[0]
-  const data = all
-    ? db.file
-    : { version: 1, positions: account.portfolio.positions }
-  return JSON.stringify(data, null, 2)
+function exportPayload(db) {
+  return JSON.stringify({ version: 2, accounts: db.file.accounts }, null, 2)
 }
 
-function importPayload(text, db, accountId, target, mode) {
-  let raw
-  try {
-    raw = JSON.parse(text)
-  } catch (e) {
-    throw Error('备份不是有效的 JSON 文件。')
-  }
-  if (mode === 'all' || Array.isArray(raw && raw.accounts)) {
-    const imported = Store.cleanFile(raw)
-    const next = Store.updateStore((latest) => {
-      latest.file = imported
-      latest.generation = P.uuid()
-    })
-    Store.writeSettings({ activeAccount: 'default' })
-    return { db: next, accountId: 'default', message: '已导入 ' + imported.accounts.length + ' 个账户' }
-  }
-  const portfolio = P.cleanState(raw)
-  if (accountId !== target.id) throw Error('账户已切换，请重新导入。')
-  const next = Store.updateStore((latest) => Store.replacePortfolio(latest, target, portfolio.positions))
-  return { db: next, accountId, message: '已导入 ' + portfolio.positions.length + ' 只基金' }
+function importPayload(imported, token) {
+  Store.updateStore((latest) => {
+    if (latest.token !== token) throw Error(Store.conflict)
+    latest.file = imported
+    latest.generation = P.uuid()
+  })
+  Store.writeSettings({ activeAccount: 'default' })
 }
 
 function safeName(name) {

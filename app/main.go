@@ -47,7 +47,7 @@ func (app *dashboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendError(w, http.StatusForbidden, "请从本机工具页面访问")
 		return
 	}
-	if r.Method == http.MethodPut || r.Method == http.MethodPost || r.Method == http.MethodPatch {
+	if r.Method == http.MethodPut || r.Method == http.MethodPost || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
 		origin := r.Header.Get("Origin")
 		if (fetchSite != "" && fetchSite != "same-origin") || (origin != "" && origin != "http://"+r.Host) {
 			sendError(w, http.StatusForbidden, "仅允许本机工具页面保存")
@@ -70,12 +70,18 @@ func (app *dashboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		app.getHoldings(w, accountID(r))
 	case r.Method == http.MethodPut && r.URL.Path == "/api/holdings":
 		app.putHoldings(w, r)
+	case r.Method == http.MethodGet && r.URL.Path == "/api/backup":
+		app.getBackup(w)
+	case r.Method == http.MethodPut && r.URL.Path == "/api/backup":
+		app.putBackup(w, r)
 	case r.Method == http.MethodGet && r.URL.Path == "/api/overview":
 		app.getOverview(w)
 	case r.Method == http.MethodPost && r.URL.Path == "/api/overview/refresh":
 		app.refreshOverview(w, r)
 	case (r.Method == http.MethodPost || r.Method == http.MethodPatch) && r.URL.Path == "/api/accounts":
 		app.saveAccount(w, r)
+	case r.Method == http.MethodDelete && r.URL.Path == "/api/accounts":
+		app.deleteAccount(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/api/nav/"):
 		code := strings.TrimPrefix(r.URL.Path, "/api/nav/")
 		if !validCode(code) {
@@ -179,6 +185,25 @@ func (app *dashboardHandler) saveAccount(w http.ResponseWriter, r *http.Request)
 	sendJSON(w, status, account)
 }
 
+func (app *dashboardHandler) deleteAccount(w http.ResponseWriter, r *http.Request) {
+	var request struct {
+		Name     string `json:"name"`
+		Revision *int64 `json:"revision"`
+	}
+	if !readJSON(w, r, 4096, &request) {
+		return
+	}
+	if request.Revision == nil || !validAccountName(request.Name) {
+		sendError(w, http.StatusBadRequest, "缺少账户名称或持仓版本")
+		return
+	}
+	if err := app.store.deleteAccount(accountID(r), request.Name, *request.Revision); err != nil {
+		sendStorageError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func sendStorageError(w http.ResponseWriter, err error) {
 	switch err := err.(type) {
 	case *revisionConflict:
@@ -189,6 +214,8 @@ func sendStorageError(w http.ResponseWriter, err error) {
 		switch {
 		case errors.Is(err, errAccountMissing):
 			sendError(w, http.StatusNotFound, err.Error())
+		case errors.Is(err, errAccountChanged):
+			sendError(w, http.StatusConflict, err.Error())
 		case errors.Is(err, errWriteBusy):
 			sendError(w, http.StatusServiceUnavailable, err.Error())
 		default:

@@ -8,6 +8,25 @@
   white-space: nowrap;
 }
 
+.account-bar picker {
+  flex: 1;
+  min-width: 0;
+  max-width: 340rpx;
+}
+
+.account-bar .account-picker {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  min-width: 0;
+}
+
+.account-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .top-actions {
   padding: 0 4rpx 22rpx;
 }
@@ -27,6 +46,10 @@
   border-radius: 32rpx;
   background: #fbfcfe;
   font-size: 24rpx;
+}
+
+.empty-action {
+  margin-top: 24rpx;
 }
 
 .plan-col {

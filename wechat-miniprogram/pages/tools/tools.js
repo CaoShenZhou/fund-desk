@@ -13,7 +13,6 @@ Page({
     ready: false,
     day: '',
     demo: false,
-    accountName: '',
     accountCount: 0,
     positionCount: 0,
     source: 'auto',
@@ -47,9 +46,8 @@ Page({
         ready: true,
         day: model.day,
         demo: settings.demo === true,
-        accountName: model.account.name,
         accountCount: model.db.file.accounts.length,
-        positionCount: model.positions.length,
+        positionCount: model.db.file.accounts.reduce((sum, a) => sum + a.portfolio.positions.length, 0),
         source: model.source,
         sourceLabel: model.sourceLabel,
         sourceIndex,
@@ -73,14 +71,40 @@ Page({
     wx.switchTab({ url: '/pages/overview/overview' })
   },
 
-  exportBackup(e) {
-    const all = e.currentTarget.dataset.all === 'true'
+  exportBackup() {
+    if (typeof wx.shareFileMessage !== 'function') {
+      this.notify('当前微信不支持分享文件，请使用下方的复制备份。')
+      return
+    }
     try {
-      const model = View.loadModel()
-      const payload = View.exportPayload(model.db, model.accountId, all)
+      const fs = wx.getFileSystemManager()
+      const fileName = '基金持仓备份-全部账户-' + P.localDay() + '.json'
+      const filePath = wx.env.USER_DATA_PATH + '/' + fileName
+      fs.writeFile({
+        filePath,
+        data: View.exportPayload(Store.readStore()),
+        encoding: 'utf8',
+        success: () => wx.shareFileMessage({
+          filePath,
+          fileName,
+          fail: (err) => {
+            if (!/cancel/i.test(err.errMsg || '')) this.notify('分享失败，请使用下方的复制备份。')
+          },
+          complete: () => fs.unlink({ filePath }),
+        }),
+        fail: () => this.notify('无法生成文件，请使用下方的复制备份。'),
+      })
+    } catch (err) {
+      this.notify('导出失败 · ' + err.message)
+    }
+  },
+
+  copyBackup() {
+    try {
       wx.setClipboardData({
-        data: payload,
-        success: () => this.notify('已复制' + (all ? '全部账户' : '「' + model.account.name + '」') + '备份到剪贴板'),
+        data: View.exportPayload(Store.readStore()),
+        success: () => this.notify('已复制全部账户备份到剪贴板'),
+        fail: () => this.notify('无法复制备份，请尝试导出文件。'),
       })
     } catch (err) {
       this.notify('导出失败 · ' + err.message)
@@ -91,10 +115,11 @@ Page({
     wx.chooseMessageFile({
       count: 1,
       type: 'file',
-      extension: ['json', 'txt'],
+      extension: ['json'],
       success: (res) => {
         const file = res.tempFiles && res.tempFiles[0]
         if (!file) return
+        if (file.size > 16 * 1024 * 1024) return this.notify('导入失败 · 备份超过 16 MB。')
         wx.getFileSystemManager().readFile({
           filePath: file.path,
           encoding: 'utf8',
@@ -116,32 +141,23 @@ Page({
   },
 
   handleImport(text) {
-    const model = View.loadModel()
-    const target = {
-      id: model.accountId,
-      revision: model.account.portfolio.revision,
-      generation: model.db.generation,
-    }
-    let raw
+    let imported, db
     try {
-      raw = JSON.parse(text)
+      imported = Store.cleanFile(JSON.parse(text.replace(/^\uFEFF/, '')))
+      db = Store.readStore()
     } catch (e) {
-      this.notify('导入失败 · 备份不是有效的 JSON 内容。')
+      this.notify('导入失败 · ' + (e instanceof SyntaxError ? '备份不是有效的 JSON 文件。' : e.message))
       return
     }
-    const all = !!(raw && Array.isArray(raw.accounts))
-    const count = all ? raw.accounts.length : raw && Array.isArray(raw.positions) ? raw.positions.length : 0
-    const content = all
-      ? '用备份中的 ' + count + ' 个账户替换小程序内的全部账户？'
-      : '用备份中的 ' + count + ' 只基金替换「' + model.account.name + '」的持仓？'
+    const count = imported.accounts.length
     wx.showModal({
-      title: all ? '导入全部账户' : '导入当前账户持仓',
-      content,
+      title: '导入全部账户',
+      content: '用备份中的 ' + count + ' 个账户替换小程序内全部 ' + db.file.accounts.length + ' 个账户？此操作会覆盖现有持仓。',
       success: (res) => {
         if (!res.confirm) return
         try {
-          const out = View.importPayload(text, model.db, model.accountId, target, all ? 'all' : 'single')
-          this.notify(out.message)
+          View.importPayload(imported, db.token)
+          this.notify('已导入 ' + count + ' 个账户')
           this.render()
         } catch (err) {
           this.notify('导入失败 · ' + err.message)
